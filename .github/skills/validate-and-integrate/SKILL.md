@@ -1,3 +1,8 @@
+---
+name: validate-and-integrate
+description: validate-and-integrate
+disable-model-invocation: true
+---
 Treat supplied material as a provenance-bearing candidate delta.
 
 1. Reconstruct canonical state and authoritative sources.

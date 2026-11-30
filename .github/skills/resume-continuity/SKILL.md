@@ -1,3 +1,8 @@
+---
+name: resume-continuity
+description: resume-continuity
+disable-model-invocation: true
+---
 Reconstruct current operational state before acting.
 
 1. Inventory relevant repositories, attachments, paths, lineage, authority, and

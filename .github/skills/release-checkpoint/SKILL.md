@@ -1,3 +1,8 @@
+---
+name: release-checkpoint
+description: release-checkpoint
+disable-model-invocation: true
+---
 Prepare a checkpoint only after all declared release-blocking checks pass.
 
 Verify exact repository identities/commits, clean or explicitly described
