@@ -1,3 +1,8 @@
+---
+name: reconstruct-current-state
+description: reconstruct-current-state
+disable-model-invocation: true
+---
 Reconstruct the current canonical state without changing files.
 
 Inspect repository branches and commits, current-state carriers, checkpoint

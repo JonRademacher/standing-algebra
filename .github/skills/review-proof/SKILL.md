@@ -1,3 +1,8 @@
+---
+name: review-proof
+description: review-proof
+disable-model-invocation: true
+---
 Review the formalization against its authoritative manuscript source.
 
 Report the exact declaration and source theorem identifiers; definitions,

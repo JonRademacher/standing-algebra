@@ -1,3 +1,8 @@
+---
+name: diagnose-ci
+description: diagnose-ci
+disable-model-invocation: true
+---
 Diagnose the CI failure from the actual workflow and run receipt.
 
 Reconstruct the checked-out commit and changed files; identify the failing
