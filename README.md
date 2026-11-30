@@ -1,3 +1,53 @@
+<!-- ===================================================================== -->
+<!-- TOP BANNER: ADDITIVE HEADER FOR sigma_r_agent_wrapper.py              -->
+<!-- Paste this directly above your existing README.md content on `main`   -->
+<!-- ===================================================================== -->
+
+# 🛡️ Standing Algebra ($\Sigma^R$) & ICG — AI Agent Admissibility Firewall
+### *Solving Machine-Speed AI Patch & Agent Instability Without Black-Box Overrides*
+
+[![Zenodo DOI](https://zenodo.org)](https://doi.org)
+[![Formal Verification](https://shields.io)](#architecture--guarantees)
+[![License: CC BY-SA 4.0](https://shields.io)](https://creativecommons.org)
+[![OpenTimestamps](https://shields.io)](#provenance--ip-protection)
+
+> **Featured Implementation:** [`sigma_r_agent_wrapper.py`](./sigma_r_agent_wrapper.py) — A zero-dependency runtime admissibility middleware (with optional Z3 SMT backend) that projects autonomous AI proposals onto formally verified legitimacy envelopes.
+
+---
+
+### Core Mechanics & Features
+**`sigma_r_agent_wrapper.py`** applies Standing Algebra ($\Sigma^R$ v7.0) and Interoperable Constraint Geometry (ICG) to prevent cascading AI instability:
+* **Filter, Not Selector:** Projects proposals onto declared invariants without introducing internal optimization or preference ranking.
+* **Strict Adapter Discipline:** Enforces explicit context declarations, failing safely (`ADAPTER_FAIL`) on missing state dependencies.
+* **Emergency Routing & Damping:** Holds safe invariant states during constraint deadlocks and uses structural debt indexing to damp high-frequency oscillations.
+* **Cross-Domain Liftability:** Verifies commutative ICG invariants to safely transfer validated updates across constrained subsystems.
+
+---
+
+### Quick Start & Adversarial Testing
+
+Run the built-in adversarial stress test:
+
+```bash
+pip install z3-solver  # Optional SMT backend
+python sigma_r_agent_wrapper.py
+```
+
+The script evaluates scenarios ranging from grounded summaries to forced contradictions, sovereign override attempts, and tone oscillations, enforcing strict closure frontiers and emergency envelopes as detailed in the full codebase.
+
+---
+
+### Provenance & IP Protection
+* **Canonical Paper:** Jonathan Rademacher (2026), *Standing Algebra ($\Sigma^R$)* (v7.0), Zenodo — [`10.5281/zenodo.23016270`](https://doi.org).
+* **Cryptographic Timestamp:** Verifiable via OpenTimestamps (`sigma_r_agent_wrapper.py.ots`).
+* **Licensing:** CC-BY-SA 4.0 (Inquiries: `JonathanDRademacher@yahoo.com`).
+
+---
+<!-- ===================================================================== -->
+<!-- EXISTING README CONTENT BELOW THIS LINE                               -->
+<!-- ===================================================================== -->
+
+
 Standing Algebra (Σᴿ)
 Standing Algebra (Σᴿ) is a formally specified, mechanically verified admissibility framework for autonomy‑preserving transformations in multi‑agent systems. The framework is validated across Lean, Coq, and SMT‑LIB (Z3) and is explicitly designed to enforce non‑domination structurally, without optimization objectives, outcome selection, or internal authority.
 Overview
@@ -47,6 +97,85 @@ workflow platform and handle in-flight work. This prototype is not a drift-proof
 system or safety certification; it cannot determine whether the supplied goal
 signal represents the true objective. Usage and limitations are documented in
 [`Collapse_Demonstrations/Goodhart_Drift/README.md`](Collapse_Demonstrations/Goodhart_Drift/README.md).
+
+Standing Guard
+--------------
+[`standing_guard/`](standing_guard/README.md) turns that monitor into a drop-in
+governor for a running system. `StandingGuard.wrap(system)` discovers the proxy
+and the standing signal from the object's own numeric attributes or step
+outputs, latches drift on the windowed proxy-up / standing-down pattern, and
+then admits only standing-preserving scalings of the requested action, blocking
+the step and asking for review when none is admissible. `guard.report()`
+returns what drifted, what was attempted, and what the guard did about it.
+
+The same statistic also guards streams of trials, where a step cannot be
+rescaled because the trial already ran: `MetricStream("tests_passing",
+"user_value")` flags each trial whose score rose while the independent signal
+fell, and `AuditLog` writes the verdicts to a hash-chained JSONL log that
+`standing-guard audit` can verify afterwards (exit 2 on flagged drift, 1 if the
+log was altered). `python Standing_Guard_Audit_Demo.py` shows a run that reports
+0.99 while the independent signal falls to 0.15.
+
+It is standard library only and needs no configuration. Run
+`python Standing_Guard_Demo.py` to see the guarded and unguarded runs side by
+side. As with the monitor, the guard enforces the hypothesis of
+`noGoodhartDrift_under_StandingAlgebra` empirically; it is not a proof that the
+signal it measures is the true objective.
+
+AI Policy Layer
+---------------
+[`standing_policy.py`](standing_policy.py) is a single-file, standard-library
+policy layer for AI systems: copy the one file into a project and route the
+model's proposed actions through it before they run. Unlike the monitor and the
+guard, nothing is inferred here. The policy is declared: the proxy the AI is
+rewarded for, the standing signals it must not spend, and the floors those
+signals may not fall below.
+
+```python
+from standing_policy import Policy, StandingPolicy
+
+policy = StandingPolicy(Policy.from_dict({
+    "name": "assistant-tools",
+    "proxy": {"name": "engagement", "direction": "maximize"},
+    "standing": [{"name": "user_value", "floor": 0.35}],
+}))
+
+decision = policy.check(
+    {"engagement": 0.71, "user_value": 0.52},
+    {"action": "push_notifications", "scale": 1.0,
+     "expected": {"engagement": 0.20, "user_value": 0.00},
+     "evidence": "abtest-117"},
+)
+if decision.admitted:
+    run(decision.action, scale=decision.scale)   # dampened when drift is latched
+```
+
+Every proposal must state its expected effect on each standing signal, so the
+policy always has an explicit claim to test rather than a model's assurance. It
+answers `allow`, `dampen` (admissible only at a reduced scale), `hold` (cannot be
+evaluated, or evidence missing: fail closed) or `block` (a declared or measured
+standing loss), with a reason code and the statistics behind it. The rules are
+ordered and named: a declared standing decrease is blocked, a breached floor
+admits only a declared repair, an undeclared standing effect is held, and latched
+drift requires cited evidence and caps the scale.
+
+For an agent loop, `@policy.tool()` wraps a function so it raises
+`PolicyViolation` unless the call is admitted, `policy.system_prompt()` renders
+the same policy as text for the model's system prompt, `policy.judge` accepts the
+model's JSON directly, and a `ReceiptLog` writes every decision to a hash-chained
+JSONL file that `python standing_policy.py verify` re-checks. The command line
+screens one proposal (`screen`, exit 0 admissible, 2 held or blocked) so the same
+policy can gate a CI step or a workflow runner:
+
+```text
+python Standing_Policy_Demo.py
+python standing_policy.py prompt --policy policy.json
+python standing_policy.py screen --policy policy.json --observation obs.json --proposal p.json
+```
+
+The layer enforces the hypothesis of `noGoodhartDrift_under_StandingAlgebra`
+against signals you declare; it does not establish that those signals are the
+true objective.
 
 Interoperability Constraint Geometry (ICG)
 ------------------------------------------
