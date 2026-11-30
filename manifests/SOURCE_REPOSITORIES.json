@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "repositories": {
+    "standing_algebra": {
+      "url": "https://github.com/JonRademacher/standing-algebra",
+      "branch": "main",
+      "commit": "425a7bb1a62cdd970cf3a18dd256643ada134be9",
+      "status": "verified",
+      "path": ".",
+      "identity_note": "Current main merge commit for PR #9; Lean, Coq, Z3, and Continuity Integrity passed on PR head cc5ec3a1a5aaed9e4e3d6062cedab35ae80a0de4."
+    },
+    "icg": {
+      "url": "https://github.com/JonRademacher/standing-algebra",
+      "branch": "main",
+      "commit": "425a7bb1a62cdd970cf3a18dd256643ada134be9",
+      "status": "integrated_subtree",
+      "path": "ICG/",
+      "identity_note": "ICG is a distinct framework represented as a subtree in this source repository; a separate ICG repository was not found. PR #9 merge commit."
+    },
+    "kernel": {
+      "url": "https://github.com/JonRademacher/standing-algebra",
+      "branch": "main",
+      "commit": "425a7bb1a62cdd970cf3a18dd256643ada134be9",
+      "status": "integration_host",
+      "path": [
+        "kernel/",
+        "continuity/",
+        "learning/",
+        "governance/"
+      ],
+      "identity_note": "This repository hosts the additive integration merged by PR #9 because no standalone UCK repository is available; it is not asserted to be the original UCK repository."
+    },
+    "non_domination_governance_kernel": {
+      "url": "https://github.com/JonRademacher/Non-Domination-Governance-Kernel",
+      "branch": "jonrademacher-improved-memory",
+      "commit": null,
+      "status": "related_distinct_project",
+      "path": null,
+      "identity_note": "Read-only audit found a Σᴿ-derived governance project, not the UCK or ICG source; exact HEAD not directly confirmed."
+    },
+    "i2os_structural_admissibility": {
+      "url": "https://github.com/i2os-lab/I2OS-Structural-Admissibility",
+      "branch": "jonrademacher-fluffy-parakeet",
+      "commit": null,
+      "status": "unrelated_source_candidate",
+      "path": null,
+      "identity_note": "Read-only audit found a conceptual paper repository with no ICG sources or formalizations; exact HEAD not directly confirmed."
+    }
+  }
+}

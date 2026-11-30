@@ -1,0 +1,6 @@
+-Q coq StandingAlgebra
+
+coq/StandingAlgebraCoreCoq.v
+coq/StandingAlgebraBasicsCoq.v
+coq/StandingAlgebra_Model_Example.v
+

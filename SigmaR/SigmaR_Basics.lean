@@ -1,0 +1,59 @@
+import SigmaR.SigmaR_Core
+
+open Nat
+open SigmaR
+
+namespace SigmaR
+
+axiom legitimate_implies_admissible :
+  ∀ F : Operation, Legitimate F → Admissible F
+
+/-- Standing is strictly raised by an operation for a given agent. -/
+def RaisesStanding (F : Operation) (a : Agent) : Prop :=
+  σ a < σ (apply F a)
+
+theorem legitimate_preserves_standing :
+  ∀ F : Operation,
+    Legitimate F →
+    StandingPreserved F :=
+by
+  intro F hLeg
+  have hAdm : Admissible F :=
+    legitimate_implies_admissible F hLeg
+  exact admissible_preserves_standing F hAdm
+
+theorem legitimate_no_domination_escalation :
+  ∀ (F : Operation) (s : State),
+    Legitimate F →
+    DomPressure (apply F s) ≤ DomPressure s :=
+by
+  intro F s hLeg
+  have hAdm : Admissible F :=
+    legitimate_implies_admissible F hLeg
+  exact DomPressure_monotonic F s hAdm
+
+/--
+`successor_strict` (σ strictly increases under `SucRealizer`) is a derived
+lemma of the formal core.
+-/
+
+def EscalatesDomination (F : Operation) (s : State) : Prop :=
+  DomPressure (apply F s) > DomPressure s
+
+axiom violation_implies_escalation :
+  ∀ (F : Operation) (s : State),
+    ¬ Admissible F →
+    EscalatesDomination F s
+
+theorem universality_contrapositive :
+  ∀ (F : Operation) (s : State),
+    ¬ EscalatesDomination F s →
+    Admissible F :=
+by
+  intro F s hNoEsc
+  by_cases hAdm : Admissible F
+  · exact hAdm
+  · have hEsc := violation_implies_escalation F s hAdm
+    exact False.elim (hNoEsc hEsc)
+
+end SigmaR
