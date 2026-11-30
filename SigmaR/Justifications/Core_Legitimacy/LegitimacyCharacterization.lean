@@ -71,8 +71,9 @@ autonomy‑relevant invariants
 at state s.
 -/
 def StructurallyAdmissible
-  (_F : Operation) (s : State) : Prop :=
-    PFA s
+  (F : Operation) (s : State) : Prop :=
+    Admissible F
+    ∧ PFA s
     ∧ Contestable s
     ∧ FrameResolved s
     ∧ DerivedStanding s
@@ -82,20 +83,19 @@ def StructurallyAdmissible
     ∧ BoundaryRespected s
     ∧ Rerunnable s
 
-/--
-Legitimacy is equivalent
-to structural admissibility.
+/-- The pointwise bridge required to characterize legitimacy by the
+state-dependent structural predicates. The current core does not derive this
+bridge, so callers must provide it rather than relying on an admitted proof. -/
+structure LegitimacyCharacterization where
+  legitimate_iff_structurally_admissible :
+    ∀ (F : Operation) (s : State),
+      Legitimate F ↔ StructurallyAdmissible F s
 
-This is the Core Alignment equation of the framework: legitimacy is not a
-primitive moral predicate but the preservation of the structural invariants
-listed in `StructurallyAdmissible`.  It is recorded as an axiom because nothing
-below it decides either side; the justifications above establish each of the
-nine invariant component separately.
--/
-axiom legitimacy_characterization :
-  ∀ {F : Operation} {s : State},
-    Legitimate F
-    ↔
-    StructurallyAdmissible F s
+/-- Use an explicitly supplied characterization bridge. -/
+theorem legitimacy_characterization
+    (characterization : LegitimacyCharacterization)
+    {F : Operation} {s : State} :
+    Legitimate F ↔ StructurallyAdmissible F s :=
+  characterization.legitimate_iff_structurally_admissible F s
 
 end SigmaR

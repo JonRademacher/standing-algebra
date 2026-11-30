@@ -62,11 +62,11 @@ theorem composition_preserves_standing :
     StructurallyAdmissible F₂ (apply F₁ s) →
     σv i (compose F₁ F₂ s) ≥ σv i s :=
 by
-  intro F₁ F₂ s i hAdm₁ hAdm₂
+  intro F₁ F₂ s i hStructuralF₁ hStructuralF₂
   have h₁ : σv i (apply F₁ s) ≥ σv i s :=
-    standing_monotone (F := F₁) (s := s) (i := i) hAdm₁
+    standing_monotone (F := F₁) (s := s) (i := i) hStructuralF₁
   have h₂ : σv i (apply F₂ (apply F₁ s)) ≥ σv i (apply F₁ s) :=
-    standing_monotone (F := F₂) (s := apply F₁ s) (i := i) hAdm₂
+    standing_monotone (F := F₂) (s := apply F₁ s) (i := i) hStructuralF₂
   unfold compose
   rw [apply_composeOp]
   exact Int.le_trans h₁ h₂
