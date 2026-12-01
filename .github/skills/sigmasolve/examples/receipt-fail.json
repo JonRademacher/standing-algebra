@@ -1,0 +1,12 @@
+{
+  "id": "example-add-zero-unreplayed",
+  "terminal_state": "PROVED",
+  "claim": "for every natural number n, n + 0 = n",
+  "clean_replay": {
+    "accepted": false,
+    "checker": "Lean 4 (lake env lean)",
+    "return_code": 1,
+    "clean": true,
+    "rejected_tokens": []
+  }
+}
