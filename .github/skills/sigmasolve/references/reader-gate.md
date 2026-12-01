@@ -144,18 +144,27 @@ reader: reader who knows the definition of a real number
 
 ## Machine-checkable subset
 
-Where a host can run code, these checks are cheap and catch the most common
-failures. They do not replace human judgment on R1, R3, and R6.
+Where a host can run code, `verifier.py` in this skill directory performs the
+checks below and reports a receipt in the schema at the end of this file.
 
-- Banned-phrase scan for R5.
-- Presence of a status table and one approved terminal-state token for R4.
-- Presence of a reproduce block or the exact string `not run — unverified` for
-  R7.
-- Presence of a plain-language summary before the first display equation for R8.
-- Presence of at least one quantifier or domain phrase for R1.
+- R1: at least one quantifier or domain phrase.
+- R2: a definitions section or at least one `[def]` step.
+- R3: numbered steps, each carrying exactly one tag.
+- R4: one declared terminal state from `SKILL.md` §6 plus a verified / assumed /
+  computed / conjectured / open breakdown.
+- R5: banned-phrase scan, requiring a bridge tag or `by the definition|lemma|
+  theorem` in the same sentence, with code spans and quoted text skipped.
+- R6: a falsifier and a scope.
+- R7: a reproduce block, or the exact string `not run — unverified`.
+- R8: a declared reader level and at least three plain sentences before the
+  first display equation.
+- R9: no unnegated overclaim, and `verification is not validation` wherever a
+  checker is cited.
 
-A passing heuristic scan is not a passing gate; the substantive items still
-require the model to check them and say so. A hit is a prompt for manual
+A passing scan is not a passing gate: the substance of R1, R2, R3, and R6 is not
+machine-judgeable, so the verifier reports `REVIEW` (exit 2) until the caller
+attests those items with `--attest`, and attestation never overrides a machine
+failure. A hit is a prompt for manual
 adjudication, not an automatic fail: a banned word used in meta-discussion
 ("this is a basic fact, not a new result") is allowed, while the same word used
 to license an inference is not.
@@ -179,3 +188,9 @@ to license an inference is not.
 
 For a failure, replace `result` with `"FAIL"`, set the failing items to
 `"fail"`, and add `"reason"` and `"required_fix"`.
+
+`verifier.py --json` emits these fields under `"gate": "SIGMASOLVE"`, adds
+`v_gate`, `r_gate`, `failures`, `adjudication_required`, and `attested`, and uses
+`"result": "REVIEW"` when the machine checks pass but R1, R2, R3, and R6 have
+not been attested. A `REVIEW` receipt is not a pass and must not be delivered as
+settled.

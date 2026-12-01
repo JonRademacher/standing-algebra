@@ -1,0 +1,14 @@
+{
+  "id": "example-add-zero",
+  "terminal_state": "PROVED",
+  "claim": "for every natural number n, n + 0 = n",
+  "clean_replay": {
+    "accepted": true,
+    "checker": "Lean 4 (lake env lean)",
+    "command": "lake env lean Main.lean",
+    "return_code": 0,
+    "clean": true,
+    "artifact_sha256": "9f2c1d0b7a4e6f8c3b5d2a1904e7c6b8d1f3a5c7e9b0d2f4a6c8e0b1d3f5a7c9",
+    "rejected_tokens": []
+  }
+}

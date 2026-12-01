@@ -1,6 +1,6 @@
 ---
 name: sigmasolve
-description: Verifier-governed mathematical problem solving for any AI model. Use when asked to prove, disprove, formalize, audit, or explain a mathematical claim (analysis, number theory, PDEs such as Navier-Stokes, RH-type problems), or when a model answer must be delivered as a human-readable result. Enforces contract-first search, external verification or an explicit UNVERIFIED status, survivor preservation, receipts, and a fail-closed human-readable rendering gate that every delivered result must pass.
+description: Verifier-governed mathematical problem solving for any AI model. Use when asked to prove, disprove, formalize, audit, or explain a mathematical claim (analysis, number theory, PDEs such as Navier-Stokes, RH-type problems), or when a model answer must be delivered as a human-readable result. Enforces contract-first search, external verification or an explicit UNVERIFIED status, survivor preservation, receipts, and a fail-closed human-readable rendering gate that every delivered result must pass, checked by the shipped verifier.py.
 license: MIT
 ---
 
@@ -85,7 +85,16 @@ R-GATE.
 6. **Receipt.** Emit a result bundle: inputs, candidates, diagnostics,
    environment, hashes, terminal state, residuals, and reopening conditions.
 7. **Render.** Apply R-GATE (§4) and append the gate receipt (§5). Only then
-   deliver.
+   deliver. If the host can run Python 3, run the shipped checker instead of
+   grading yourself:
+
+   ```bash
+   python verifier.py answer.md --receipt result.json --attest R1 R2 R3 R6
+   ```
+
+   It exits 0 on PASS, 1 on FAIL, 2 on REVIEW (machine checks clean but the
+   substance of R1, R2, R3, and R6 not yet attested). It never upgrades a
+   status, and `--attest` cannot override a machine failure.
 
 For structured method work, run the control plane before promotion: GEGA
 (existence, identity, relations, environment, boundaries, realizations,
@@ -137,6 +146,10 @@ adjectives to satisfy R8 is itself a failure. Short and exact passes; long and
 vague does not.
 
 ## 5. Gate receipt (append to every delivered result)
+
+`verifier.py` emits the block below in this format, so a delivered receipt can
+be reproduced by a third party rather than typed by the model. Written by hand,
+it must match the same fields.
 
 Pass:
 
@@ -200,14 +213,21 @@ fails R2, R3, R6, R8, and R9 even though it compiles.
   `terminal_state: UNVERIFIED` and give the exact command a human can run.
 - **Coding agents**: reference this file from `AGENTS.md` or the repository's
   instruction file.
-- **With tools**: actually run the verifier and paste its real output. Never
-  simulate a checker result.
+- **Python 3 available**: run `verifier.py` on the rendered answer and its
+  receipt before delivering; paste its real output. See `README.md` for the
+  command and the `examples/` pair it ships with.
+- **With tools**: actually run the mathematical checker and paste its real
+  output. Never simulate a checker result.
 
 ## 9. Honest limits
 
-This skill cannot supply a verifier, cannot guarantee mathematical originality,
-and cannot make a weak model a frontier reasoner. It reproduces the search
-discipline, the evidence contract, and the readable-output gate. A model can
+The shipped `verifier.py` is a gate verifier, not a mathematical checker: it
+enforces status integrity (V-GATE) and the machine-checkable part of the
+rendering gate (R-GATE), and it reports REVIEW rather than PASS for the items a
+machine cannot judge. Neither the verifier nor the skill can prove anything,
+guarantee mathematical originality, or make a weak model a frontier reasoner.
+The skill reproduces the search discipline, the evidence contract, and the
+readable-output gate. A model can
 still submit a proof copied from training; kernel acceptance establishes
 correctness of the encoded statement, not originality, source fidelity, or
 external validation. See `README.md` and `references/` for provenance and the
