@@ -16,6 +16,8 @@ mandatory, fail-closed human-readable rendering gate.
   to the executable `sigmasolve` package in this repository.
 - `examples/` — a passing answer with its receipt, and a failing symbol dump,
   used by `Tests/test_sigmasolve_skill_verifier.py`.
+- `examples/validation/` — end-to-end validation: real Lean and Z3 runs, their
+  receipts, and the delivered answers that passed the gate. See its `README.md`.
 
 ## Install in any AI model
 

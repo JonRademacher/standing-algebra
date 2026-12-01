@@ -427,7 +427,9 @@ def verify(
     reproduce = ""
     matches = REPRODUCE_RE.findall(answer)
     if matches:
-        reproduce = matches[-1].strip().strip("*`").rstrip(".")
+        line = matches[-1].strip().strip("*")
+        command = re.findall(r"`([^`\n]+)`", line)
+        reproduce = command[0].strip() if command else line.strip("`").rstrip(".")
     elif not_run:
         reproduce = "not run \u2014 unverified"
 
