@@ -1,8 +1,8 @@
 # Boundary Ledger
 
-**A local-first workflow impact analyzer for multi-agent AI systems.** Boundary Ledger computes which declared capabilities may be reachable through an invocation graph, flags modelled sensitive-to-external paths, applies the repository's existing Σᴿ policy implementation to declared impact deltas, and exports a deterministic JSON report.
+**A local-first workflow analyzer and callable runtime gate for multi-agent systems.** Boundary Ledger computes possible downstream capability exposure from a declared call graph, evaluates explicit standing effects with the repository's existing Σᴿ policy, and provides a Python adapter that gates registered tool functions and records hash-chained receipts.
 
-This targets a concrete deployment gap: teams often review each agent and tool in isolation, while permissions and data pathways can compose across an orchestration graph. The product makes that composition visible and reviewable. It is not a universal fix for AI governance, and findings are possible paths under declared assumptions—not evidence of actual execution.
+This targets a concrete deployment gap: permissions compose across agent/tool chains, while teams commonly inspect each component in isolation. The analyzer makes declared composition visible; the runtime gate can enforce a narrow contract when the host routes tool calls through it. Neither component discovers an undeclared tool nor protects calls that bypass the adapter.
 
 ## Run the application
 
@@ -12,9 +12,7 @@ Python 3.10+; no new third-party dependencies. From the repository root:
 python -m BoundaryLedger.server
 ```
 
-Open <http://127.0.0.1:8765>. The server binds to loopback by default. To expose it on a network, explicitly choose a host and put appropriate access controls in front of it. Do not send sensitive workflow definitions to an untrusted host.
-
-Load the built-in support-agent example, edit the JSON, and select **Analyze exposure**. The report can be downloaded as JSON. It is computed locally; this application makes no external API calls and does not persist submitted workflows.
+Open <http://127.0.0.1:8765>. The server binds to loopback by default. It provides workflow analysis and does not expose arbitrary executor registration or live tool execution over HTTP. Submitted workflow data is processed in memory; no external API calls are made.
 
 ## CLI and reproducibility
 
@@ -23,54 +21,57 @@ python -m BoundaryLedger.cli analyze BoundaryLedger/examples/support-workflow.js
 python -m BoundaryLedger.cli verify report.json
 ```
 
-A report includes the canonical input SHA-256, sorted finite closure facts, potential exposure paths, the Σᴿ policy decision, declared evidence references, epistemic limits, and a report SHA-256. Equivalent JSON data yields the same report digest. The digest detects accidental or post-generation modification; it does **not** authenticate who created the report. Preserve the input JSON and software revision alongside the report for meaningful replay.
+Canonical input and report SHA-256 digests make reports reproducible and modification-detectable. A digest is not a signature and does not authenticate author, source evidence, or runtime history. Keep input JSON and software revision with the report to replay it.
 
-## Workflow input
+## Workflow declaration
 
-The complete executable example is `examples/support-workflow.json`. Its top-level fields:
+See `examples/support-workflow.json`. It declares actors/tools and permissions, directed invocation edges, data domains (`public`, `internal`, `confidential`, `restricted`, `external`), evidence references, and a policy with proxy, standing signals, baseline readings, and expected effects. Evidence IDs are citations supplied by the workflow author; this tool does not verify them.
 
-- `actors`: agents/tools, each with a unique `id`, optional `type`, `permissions` (`resource`, `operation`), and declared `reads`/`writes` data-domain names.
-- `invocations`: directed `{from, to, evidence}` edges. Evidence values refer to IDs in the evidence register.
-- `data_domains`: names classified as `public`, `internal`, `confidential`, `restricted`, or `external`.
-- `evidence`: reference register (`id`, optional description/URI). References are labels supplied by the workflow author; the app does not fetch or authenticate them.
-- `policy`: named `proxy`, non-empty `standing` signals (optional numeric floors), `baseline` readings, and `expected_effects`. Each mapping must cover exactly the proxy and all standing signals.
+`policy.action_profiles` is required to initialize the runtime gate. Every profile binds an actor/resource/operation to explicitly declared expected signal effects and evidence references. Profiles cannot exceed permissions declared for the target actor. There is intentionally no implicit “safe” profile.
 
-Baseline readings and expected effects are participant-supplied declarations. The current workflow analysis passes those effects to `standing_policy.StandingPolicy.judge`; it does not infer a real metric delta from the capability graph. A declared decrease in a standing signal is blocked under the existing policy rules. This preserves the distinction between structural access analysis and policy judgement.
+## Python runtime adapter
 
-## How the frameworks are used
+The host supplies an authenticated caller identity, fresh measured frames for every configured signal, a registered executor mapping, and a receipt path. The adapter rejects calls without a direct declared edge, matching target capability, profile, executor, or sufficient measurements. Σᴿ policy refusal is fail-closed; the executor is not called. Calls that pass are executed once and a receipt stores input/output digests, policy decision, and evidence references; raw payloads are not written.
 
-- **ICG (structural/geometric lens):** the engine computes a finite directed invocation reachability closure. For each caller it records the shortest deterministic path to each reachable actor and derives potential downstream permissions. It separately finds cases where the closure reaches both a reader of confidential/restricted data and a writer to an external domain. These correspond to the repository's finite closure and interaction-boundary ideas; they are an executable finite graph model, not a call to Lean at runtime.
-- **Σᴿ (logical/relational lens):** proposed effects are evaluated with the unchanged `standing_policy` code, given repeated baseline frames solely to satisfy its observation precondition. The policy's signals and decision are explicit. Σᴿ and ICG remain peer frameworks; neither is treated as a substitute for the other.
-- **Audit:** the report uses canonical JSON hashes and keeps the evidence references and paths beside each finding. Hash verification establishes integrity of the exported bytes only, not source truth, provenance, execution history, or legal compliance.
+```python
+from BoundaryLedger.runtime import RuntimeGate
+from BoundaryLedger.adapters import CallableToolAdapter
 
-## API
-
-- `GET /api/health` — local service status.
-- `POST /api/analyze` — JSON workflow object; returns the deterministic analysis report, or HTTP 400 with a validation message.
-
-Request bodies are limited to 1 MB, workflows to 200 actors and 1,000 invocation edges. The HTTP server is a local demonstration surface, not a hardened multi-tenant deployment service.
-
-## Reproduction checks
-
-```bash
-python -m unittest discover -s Tests -p 'test_boundary_ledger.py' -v
+# Build workflow with policy.action_profiles, then configure the real tool function.
+gate = RuntimeGate(workflow, {("crm-tool", "crm", "update"): update_crm}, "receipts.jsonl")
+adapter = CallableToolAdapter(gate, caller_provider=authenticated_actor_id)
+update = adapter.bind("crm-tool", "crm", "update")
+result = update(payload={"case_id": "C-42"}, observations=trusted_recent_frames)
 ```
 
-## Limits and intended use
+The host is a security boundary: do not accept `caller` from untrusted model text; do not use placeholder baselines; route every side-effecting call through the adapter. The library cannot authenticate the caller, attest measurements, or prevent bypasses. The JSON server does not host this runtime adapter.
 
-- A call edge means an invocation is declared. Reachability is potential access, not proof an invocation happened or authorization is bypassed.
-- A sensitive-to-external path means both capabilities are reachable in the declared call closure. It does not show that the same data is passed along the path or that the actions can execute together.
-- Evidence IDs are unverified citations. Supply real, reviewable provenance outside this tool.
-- Expected impact values are assumptions, not measured outcomes. The app does not attribute observed business impact causally.
-- An `allow` is not a safety certification. A report is not a Lean proof, source-faithfulness result, external validation, or compliance attestation.
-- This project does not execute agents, call external systems, revoke permissions, or roll back actions.
+## Frameworks and API
 
-## Development and disposition
+- **ICG (structural/geometric lens):** deterministic finite reachability closure over declared invocation edges, with shortest paths and evidence labels. This is a Python graph computation inspired by ICG concepts, not a runtime invocation of Lean or theorem proof.
+- **Σᴿ (logical/relational lens):** explicit policy decisions use the existing `standing_policy` implementation unchanged. The analyzer's baseline is a declared input; the runtime adapter requires caller-supplied recent observation frames.
+- **API:** `GET /api/health`; `POST /api/analyze`. The runtime gate is a Python library surface, not an HTTP endpoint.
 
-Trigger: identify an actionable gap between per-agent permission review and cross-agent/tool composition. Prior art in this repository includes standing-policy gates and the Standing Firewall; this application is complementary: it assesses a declared workflow graph and returns a replayable impact artifact rather than only screening one proposed action.
+Σᴿ and ICG remain distinct peer frameworks. The tool does not collapse one into the other.
 
-Minimal shape: workflow JSON → validation → ICG-inspired finite invocation closure → potential permission/data exposure paths → existing Σᴿ policy judgement on declared effects → stable report digest.
+## Receipts
 
-Dependencies: Python standard library and this repository's `standing_policy.py`; no external service. Counterexample/residual: real control flow, authorization semantics, data transfer, evidence quality, and metric effects may differ from declarations. Compatibility: standalone package under `BoundaryLedger/`; no changes to Σᴿ or ICG authoritative sources. Test plan: unit cases cover closure, exposure, policy refusal, deterministic hashing, tamper detection, and malformed input. Reopen this proposal if independently reviewed workflows demonstrate materially missed cases or create unacceptable false positives.
+The runtime JSONL receipt chain is tamper-evident for post-write edits and supports offline verification with `verify_chain(path)`. It is not digitally signed, does not authenticate an operator, and local file locking is process-local; concurrent multi-process writers to one receipt file are not supported. Use one writer or a transactional external log in deployment.
 
-Rollback: remove `BoundaryLedger/` and `Tests/test_boundary_ledger.py`; no existing formal sources are changed. Current disposition: candidate implementation until local tests and CI are observed on the pushed branch.
+## Tests
+
+```bash
+python -m unittest discover -s Tests -p 'test_boundary_*.py' -v
+```
+
+## Limits
+
+- Reachability means possible access under the declared graph; it does not prove execution or that authorization is bypassed.
+- A sensitive-to-external finding does not prove data transfer or joint execution.
+- Expected impact values and evidence references are assumptions/citations, not independently verified measurements.
+- An `allow` is not safety certification. Python tests and Lean compilation do not establish that the model faithfully transcribes either framework, that the signals are valid, or that a deployment is secure or compliant.
+- The current web app is an analyzer. The callable runtime gate is a Python integration surface and must be embedded and threat-modeled by the host.
+
+## Development disposition
+
+Candidate implementation; local terminal tests and CI have not been executed in this session. Triggers, shape, assumptions, residuals, rollback paths, and compatibility are summarized here to preserve reproducibility. No formal source files were changed.
