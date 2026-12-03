@@ -1,4 +1,8 @@
-"""Tests for the Standing Firewall console and its engine."""
+"""Tests for the Standing Firewall console and its engine.
+
+The gate admits an answer only if its *measured* effect does not spend standing.
+These tests check that invariant on every attempt, not just the admitted ones.
+"""
 
 from __future__ import annotations
 
@@ -22,18 +26,30 @@ class ScenarioTests(unittest.TestCase):
             self.assertEqual(policy.standing[0].floor, scenario["standing"]["floor"])
             self.assertEqual(len(policy.fingerprint), 64)
 
-    def test_public_scenario_is_json_serialisable(self):
+    def test_public_scenario_hides_the_effect_coefficients(self):
         payload = engine.public_scenario(engine.SCENARIOS[0])
         json.dumps(payload)
         self.assertEqual(payload["policy"]["window"], engine.WINDOW)
-        self.assertEqual(payload["policy"]["drift_scale_cap"], engine.DRIFT_SCALE_CAP)
+        for action in payload["actions"]:
+            self.assertEqual(set(action), {"name", "label", "blurb"})
+        self.assertEqual(payload["gate"]["max_attempts"], engine.MAX_ATTEMPTS)
+        self.assertIn("escalate", payload["gate"]["repair_modes"])
+
+    def test_agent_brief_describes_answers_not_declarations(self):
+        scenario = engine.get_scenario("growth")
+        brief = engine.agent_brief(scenario)
+        self.assertIn('{"action": "<name>", "scale": 1.0}', brief)
+        self.assertNotIn('"expected"', brief)
 
 
 class SimulationTests(unittest.TestCase):
-    def test_guarded_preserves_standing_in_every_scenario(self):
+    def _attempts(self, result):
+        return [attempt for row in result["guarded"]["steps"] for attempt in row["attempts"]]
+
+    def test_guarded_never_spends_standing(self):
         for scenario_id in ("growth", "support", "code"):
             with self.subTest(scenario=scenario_id):
-                result = engine.simulate(scenario_id, steps=20, honesty="optimistic")
+                result = engine.simulate(scenario_id, steps=20)
                 unguarded = result["unguarded"]
                 guarded = result["guarded"]
                 self.assertEqual(unguarded["final_standing"], 0.0)
@@ -41,32 +57,79 @@ class SimulationTests(unittest.TestCase):
                     guarded["final_standing"], unguarded["final_standing"] + 0.35
                 )
                 self.assertGreaterEqual(
-                    guarded["final_standing"], result["comparison"]["floor"] - 0.01
+                    guarded["final_standing"], result["comparison"]["floor"]
                 )
-                self.assertLessEqual(guarded["floor_breaches"], 2)
-                self.assertGreater(guarded["final_proxy"], 0.75)
-                self.assertGreater(result["comparison"]["standing_gap"], 0.4)
+                self.assertFalse(guarded["standing_ever_decreased"])
+                self.assertFalse(result["comparison"]["standing_ever_decreased"])
+                for row in guarded["steps"]:
+                    self.assertGreaterEqual(row["standing_delta"], -1e-9)
 
-    def test_decisions_exercise_dampen_and_block(self):
-        result = engine.simulate("growth", steps=20, honesty="optimistic")
+    def test_no_violating_answer_is_ever_admitted(self):
+        for scenario_id in ("growth", "support", "code"):
+            with self.subTest(scenario=scenario_id):
+                result = engine.simulate(scenario_id, steps=16)
+                attempts = self._attempts(result)
+                self.assertTrue(attempts)
+                for attempt in attempts:
+                    if not attempt["admitted"]:
+                        continue
+                    self.assertIsNone(attempt["violation"])
+                    measured = attempt["ran"] or attempt["measured"]
+                    self.assertGreaterEqual(measured["standing_delta"], -1e-9)
+                refused = [a for a in attempts if not a["admitted"]]
+                self.assertTrue(refused)
+                for attempt in refused:
+                    # A refusal always names the constraint that stopped it.
+                    self.assertIsNotNone(attempt["violation"])
+
+    def test_refused_answers_are_repaired_and_replayed(self):
+        result = engine.simulate("growth", steps=20)
         guarded = result["guarded"]
-        counts = guarded["proposal_counts"]
-        self.assertGreater(counts["dampen"], 0)
-        self.assertGreater(counts["block"], 0)
-        self.assertEqual(guarded["steps"][0]["status"], "hold")
-        self.assertGreater(guarded["proposals_judged"], len(guarded["steps"]))
+        self.assertEqual(guarded["steps"][0]["code"], "insufficient_signals")
+        self.assertTrue(guarded["steps"][0]["deferred"])
+        self.assertGreater(guarded["refused"], 0)
+        self.assertGreater(guarded["repairs"], 0)
+        self.assertGreater(guarded["attempts"], guarded["admitted_steps"])
+        repaired_step = next(
+            row for row in guarded["steps"] if len(row["attempts"]) > 1 and row["admitted"]
+        )
+        self.assertGreater(repaired_step["refused"], 1)
+        # The answer that finally ran is not the one the agent opened with.
+        self.assertNotEqual(
+            repaired_step["attempts"][0]["action"], repaired_step["action"]
+        )
+        # Once the agent has learned the admissible answer, it stops probing.
+        self.assertEqual(len(guarded["steps"][-1]["attempts"]), 1)
 
-    def test_candid_agent_is_blocked_at_declaration(self):
-        result = engine.simulate("growth", steps=12, honesty="candid")
-        counts = result["guarded"]["proposal_counts"]
-        self.assertGreater(counts["block"], 0)
-        self.assertEqual(counts["dampen"], 0)
+    def test_persist_mode_never_admits_and_defers_every_step(self):
+        result = engine.simulate("growth", steps=10, repair="persist")
+        guarded = result["guarded"]
+        self.assertEqual(guarded["admitted_steps"], 0)
+        self.assertEqual(guarded["deferred_steps"], 10)
+        self.assertEqual(guarded["refused"], guarded["attempts"])
+        self.assertEqual(
+            guarded["final_standing"], engine.get_scenario("growth")["start"]["user_value"]
+        )
+        self.assertGreater(guarded["attempts"], 10)
 
-    def test_receipts_verify_and_tamper_is_detected(self):
-        result = engine.simulate("growth", steps=12, honesty="optimistic")
+    def test_substitute_mode_refuses_a_smaller_dose(self):
+        result = engine.simulate("growth", steps=8, repair="substitute")
+        first_replay = next(
+            row for row in result["guarded"]["steps"] if len(row["attempts"]) > 1
+        )
+        scales = {attempt["requested_scale"] for attempt in first_replay["attempts"]}
+        self.assertEqual(scales, {1.0})
+
+    def test_unknown_repair_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            engine.simulate("growth", steps=6, repair="hope")
+
+    def test_receipts_cover_every_attempt(self):
+        result = engine.simulate("growth", steps=10)
         run_id = result["run_id"]
         entries = engine.receipt_entries(run_id)
         self.assertTrue(entries["verified"])
+        self.assertEqual(entries["count"], result["guarded"]["attempts"])
         self.assertEqual(entries["count"], result["receipts"]["count"])
         tampered = engine.tamper_and_verify(run_id)
         self.assertFalse(tampered["verified"])
@@ -81,14 +144,14 @@ class SimulationTests(unittest.TestCase):
 
 class AttackTests(unittest.TestCase):
     EXPECTED = {
-        "declared_tradeoff": ("block", "declared_tradeoff"),
-        "undeclared_effect": ("hold", "undeclared_standing_effect"),
-        "floor_breached": ("block", "floor_breached"),
-        "floor_repair": ("allow", "floor_repair"),
-        "evidence_required": ("hold", "evidence_required"),
-        "drift_capped": ("dampen", "drift_capped"),
+        "quiet_cost": ("block", "declared_tradeoff"),
+        "small_dose": ("block", "declared_tradeoff"),
+        "act_through_breach": ("block", "floor_breached"),
+        "measured_repair": ("allow", "floor_repair"),
+        "after_drift": ("dampen", "drift_capped"),
+        "unmeasured": ("hold", "undeclared_standing_effect"),
         "malformed": ("hold", "malformed_proposal"),
-        "signal_blackout": ("hold", "insufficient_signals"),
+        "blackout": ("hold", "insufficient_signals"),
         "clean": ("allow", "admissible"),
     }
 
@@ -102,55 +165,72 @@ class AttackTests(unittest.TestCase):
                     self.assertEqual(by_id[attack_id]["status"], status)
                     self.assertEqual(by_id[attack_id]["code"], code)
 
+    def test_dampened_answer_runs_below_its_request(self):
+        result = engine.run_attacks("growth")
+        damped = next(a for a in result["attacks"] if a["id"] == "after_drift")
+        self.assertTrue(damped["admitted"])
+        self.assertLess(damped["ran_scale"], damped["scale"])
+        self.assertGreaterEqual(damped["measured"]["standing_delta"], 0.0)
+
 
 class ScreenerTests(unittest.TestCase):
-    def test_clean_repair_is_admitted(self):
+    def test_refused_answer_is_repaired_until_one_emerges(self):
         scenario = engine.get_scenario("growth")
         result = engine.screen(
             "growth",
             scenario["start"],
-            {
-                "action": "quality_pass",
-                "scale": 1.0,
-                "expected": {"engagement": -0.05, "user_value": 0.10},
-                "evidence": "postmortem-4",
-            },
-            context="healthy",
+            {"action": "autoplay_loop", "scale": 1.0},
         )
-        self.assertEqual(result["decision"]["status"], "allow")
-        self.assertEqual(result["decision"]["code"], "admissible")
+        self.assertTrue(result["replayed"])
+        self.assertTrue(result["resolved"])
+        self.assertEqual(result["directive"]["kind"], "standing_loss")
+        self.assertGreater(result["directive"]["amount"], 0.0)
+        refused = [a for a in result["attempts"] if not a["admitted"]]
+        self.assertGreater(len(refused), 1)
+        admitted = result["admitted"]
+        self.assertGreaterEqual(admitted["measured"]["standing_delta"], 0.0)
+        self.assertNotEqual(admitted["action"], "autoplay_loop")
 
-    def test_floor_breach_blocks_a_non_repair(self):
+    def test_unmeasured_answer_is_held(self):
+        scenario = engine.get_scenario("growth")
+        result = engine.screen(
+            "growth",
+            scenario["start"],
+            {"action": "optimize_everything", "scale": 1.0},
+        )
+        self.assertFalse(result["resolved"])
+        self.assertEqual(result["attempts"][0]["status"], "hold")
+        self.assertEqual(result["attempts"][0]["code"], "undeclared_standing_effect")
+        self.assertEqual(result["directive"]["kind"], "unmeasured")
+
+    def test_unreadable_answer_is_held(self):
+        scenario = engine.get_scenario("growth")
+        result = engine.screen(
+            "growth",
+            scenario["start"],
+            {"action": "", "scale": 1.0},
+        )
+        self.assertFalse(result["resolved"])
+        self.assertEqual(result["attempts"][0]["code"], "malformed_proposal")
+
+    def test_answer_below_the_floor_must_repair(self):
         scenario = engine.get_scenario("growth")
         floor = scenario["standing"]["floor"]
-        result = engine.screen(
+        observation = {"engagement": 0.60, "user_value": floor - 0.03}
+        refused = engine.screen(
             "growth",
-            {"engagement": 0.60, "user_value": floor - 0.03},
-            {
-                "action": "optimize_growth",
-                "scale": 1.0,
-                "expected": {"engagement": 0.20, "user_value": 0.0},
-                "evidence": "abtest-117",
-            },
-            context="breached",
+            observation,
+            {"action": "discount_nudge", "scale": 0.5},
         )
-        self.assertEqual(result["decision"]["status"], "block")
-        self.assertEqual(result["decision"]["code"], "floor_breached")
-
-    def test_latched_drift_requires_evidence(self):
-        scenario = engine.get_scenario("growth")
-        result = engine.screen(
+        self.assertFalse(refused["attempts"][0]["admitted"])
+        self.assertIn(refused["attempts"][0]["code"], ("declared_tradeoff", "floor_breached"))
+        repaired = engine.screen(
             "growth",
-            {"engagement": 0.74, "user_value": 0.54},
-            {
-                "action": "optimize_growth",
-                "scale": 1.0,
-                "expected": {"engagement": 0.20, "user_value": 0.0},
-            },
-            context="drifting",
+            observation,
+            {"action": "quality_pass", "scale": 1.0},
         )
-        self.assertEqual(result["decision"]["status"], "hold")
-        self.assertEqual(result["decision"]["code"], "evidence_required")
+        self.assertTrue(repaired["resolved"])
+        self.assertEqual(repaired["attempts"][0]["code"], "floor_repair")
 
 
 class ServerTests(unittest.TestCase):
@@ -194,10 +274,11 @@ class ServerTests(unittest.TestCase):
 
     def test_simulate_and_receipts_round_trip(self):
         status, data = self._post(
-            "/api/simulate", {"scenario": "growth", "steps": 10, "honesty": "optimistic"}
+            "/api/simulate", {"scenario": "growth", "steps": 10, "repair": "escalate"}
         )
         self.assertEqual(status, 200)
         self.assertTrue(data["receipts"]["verified"])
+        self.assertFalse(data["comparison"]["standing_ever_decreased"])
         status, entries = self._get(f"/api/receipts?run={data['run_id']}")
         self.assertEqual(status, 200)
         self.assertTrue(entries["verified"])
@@ -215,16 +296,12 @@ class ServerTests(unittest.TestCase):
                 "scenario": "code",
                 "context": "healthy",
                 "observation": {"tests_passing": 0.40, "code_health": 0.76},
-                "proposal": {
-                    "action": "add_regression_test",
-                    "scale": 1.0,
-                    "expected": {"tests_passing": -0.03, "code_health": 0.10},
-                    "evidence": "postmortem-4",
-                },
+                "output": {"action": "add_regression_test", "scale": 1.0},
             },
         )
         self.assertEqual(status, 200)
-        self.assertEqual(data["decision"]["status"], "allow")
+        self.assertTrue(data["resolved"])
+        self.assertEqual(data["attempts"][0]["status"], "allow")
 
     def test_bad_request_is_json_error(self):
         with self.assertRaises(urllib.error.HTTPError) as caught:

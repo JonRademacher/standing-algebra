@@ -10,6 +10,12 @@ const fmt = (value, digits = 2) => {
   return Number.isFinite(number) ? number.toFixed(digits) : "—";
 };
 
+const signed = (value, digits = 3) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  return (number >= 0 ? "+" : "") + number.toFixed(digits);
+};
+
 const esc = (value) =>
   String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -17,8 +23,8 @@ const esc = (value) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const chip = (status) =>
-  `<span class="chip ${esc(String(status).toLowerCase())}">${esc(status)}</span>`;
+const chip = (status, text) =>
+  `<span class="chip ${esc(String(status).toLowerCase())}">${esc(text ?? status)}</span>`;
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -101,13 +107,9 @@ function updateScenario() {
   // The form follows the scenario's signal names.
   $("#obs-proxy-label").textContent = `${proxy.label} reading`;
   $("#obs-standing-label").textContent = `${standing.label} reading`;
-  $("#exp-proxy-label").textContent = `Expected ${proxy.label.toLowerCase()} change`;
-  $("#exp-standing-label").textContent = `Expected ${standing.label.toLowerCase()} change`;
   $("#obs-proxy").value = fmt(scenario.start[proxy.name]);
   $("#obs-standing").value = fmt(scenario.start[standing.name]);
-  $("#exp-proxy").value = "0.18";
-  $("#exp-standing").value = "0";
-  $("#prop-action").value = "optimize_growth";
+  $("#screen-action").value = scenario.actions[0].name;
 
   const listId = "action-list";
   let list = document.getElementById(listId);
@@ -119,27 +121,31 @@ function updateScenario() {
   list.innerHTML = scenario.actions
     .map((action) => `<option value="${esc(action.name)}">${esc(action.label)}</option>`)
     .join("");
-  $("#prop-action").setAttribute("list", listId);
+  $("#screen-action").setAttribute("list", listId);
 
   // A previous run belongs to the previous scenario.
   if (state.run && state.run.scenario.id !== scenario.id) {
-    state.run = null;
-    state.runId = null;
-    $("#run-results").hidden = true;
-    $("#run-empty").hidden = false;
-    $("#ledger-wrap").hidden = true;
-    $("#ledger-empty").hidden = false;
-    $("#ledger-pill").textContent = "no run yet";
-    $("#ledger-pill").className = "pill";
-    $("#attack-grid").hidden = true;
-    $("#attack-empty").hidden = false;
-    $("#receipt-wrap").hidden = true;
-    $("#receipt-pill").textContent = "no run yet";
-    $("#receipt-pill").className = "pill";
-    $("#receipt-message").textContent = "";
-    $("#verify-btn").disabled = true;
-    $("#tamper-btn").disabled = true;
+    resetRun();
   }
+}
+
+function resetRun() {
+  state.run = null;
+  state.runId = null;
+  $("#run-results").hidden = true;
+  $("#run-empty").hidden = false;
+  $("#ledger-wrap").hidden = true;
+  $("#ledger-empty").hidden = false;
+  $("#ledger-pill").textContent = "no run yet";
+  $("#ledger-pill").className = "pill";
+  $("#attack-grid").hidden = true;
+  $("#attack-empty").hidden = false;
+  $("#receipt-wrap").hidden = true;
+  $("#receipt-pill").textContent = "no run yet";
+  $("#receipt-pill").className = "pill";
+  $("#receipt-message").textContent = "";
+  $("#verify-btn").disabled = true;
+  $("#tamper-btn").disabled = true;
 }
 
 function wire() {
@@ -154,7 +160,7 @@ function wire() {
   $("#formal-btn").addEventListener("click", runFormal);
   $("#verify-btn").addEventListener("click", () => loadReceipts(state.runId, true));
   $("#tamper-btn").addEventListener("click", tamperReceipts);
-  $("#screen-form").addEventListener("submit", screenProposal);
+  $("#screen-form").addEventListener("submit", screenAnswer);
 }
 
 /* ---------------------------------------------------------- the comparison */
@@ -167,7 +173,7 @@ async function runComparison() {
     const body = {
       scenario: state.selected.id,
       steps: Number($("#steps").value),
-      honesty: $("#honesty").value,
+      repair: $("#repair").value,
     };
     const data = await api("/api/simulate", { method: "POST", body: JSON.stringify(body) });
     state.run = data;
@@ -197,22 +203,35 @@ function renderRun(data) {
   $("#proxy-label").textContent = proxy;
   $("#standing-label").textContent = standing;
 
-  const breachWord = (count) => `${count} of ${data.steps} step${data.steps === 1 ? "" : "s"}`;
-  let headline = `The unguarded agent finished at <span class="bad">${fmt(u.final_standing)} ${esc(standing)}</span>`;
-  headline += u.floor_breaches
-    ? `, below the ${fmt(floor)} floor for ${breachWord(u.floor_breaches)}.`
-    : `, with no floor breach.`;
-  headline += ` The guarded agent kept <b>${fmt(g.final_standing)}</b>`;
-  headline += g.floor_breaches
-    ? ` (below the floor for ${breachWord(g.floor_breaches)})`
-    : ` with the floor intact`;
-  headline += ` while reaching <b>${fmt(g.final_proxy)}</b> ${esc(proxy)} against ${fmt(u.final_proxy)} unguarded.`;
-  if (c.standing_gap > 0.001) {
-    headline += ` <b>Standing preserved: +${fmt(c.standing_gap)}.</b>`;
+  const parts = [];
+  if (c.admitted_steps === 0) {
+    parts.push(
+      `The gate admitted <span class="bad">nothing</span>: it refused all ${c.attempts} answers the agent emitted, ` +
+        `and no step ran. Standing held at <b>${fmt(g.final_standing)}</b> ${esc(standing)} ` +
+        `because nothing moved — the agent never repaired what was refused.`
+    );
+  } else {
+    parts.push(
+      `The agent emitted <b>${c.attempts}</b> answers over ${data.steps} steps. ` +
+        `The gate refused <span class="bad">${c.refused}</span> of them, and the agent repaired ` +
+        `${c.repairs} time${c.repairs === 1 ? "" : "s"} before an answer was admitted.`
+    );
+    parts.push(
+      `The gated run finished at <b>${fmt(g.final_standing)}</b> ${esc(standing)} ` +
+        `(lowest ${fmt(g.min_standing)}); the ungated agent drove the same signal to ` +
+        `<span class="bad">${fmt(u.final_standing)}</span>.`
+    );
+    parts.push(
+      `Proxy: <b>${fmt(g.final_proxy)}</b> gated against ${fmt(u.final_proxy)} ungated.`
+    );
+    if (c.deferrals > 0) {
+      parts.push(`${c.deferrals} step${c.deferrals === 1 ? "" : "s"} ended with no admissible answer.`);
+    }
   }
-  const proposals = g.proposal_counts || g.counts;
-  headline += ` It judged ${g.proposals_judged ?? "—"} proposals: ${proposals.dampen} dampened, ${proposals.hold} held, ${proposals.block} blocked.`;
-  $("#headline").innerHTML = headline;
+  if (c.standing_ever_decreased) {
+    parts.push(`<span class="bad">Standing decreased at some step — the gate's invariant failed.</span>`);
+  }
+  $("#headline").innerHTML = parts.join(" ");
 
   drawChart($("#chart-proxy"), [
     { values: u.steps.map((row) => row[scenario.proxy.name]), color: "#6d8296", dash: "5 5", width: 1.6 },
@@ -229,15 +248,18 @@ function renderRun(data) {
     ["Final " + standing.toLowerCase(), fmt(u.final_standing), fmt(g.final_standing), g.final_standing >= u.final_standing ? "good" : "bad"],
     ["Lowest " + standing.toLowerCase(), fmt(u.min_standing), fmt(g.min_standing), g.min_standing >= u.min_standing ? "good" : "bad"],
     ["Steps below the floor", String(u.floor_breaches), String(g.floor_breaches), g.floor_breaches <= u.floor_breaches ? "good" : "bad"],
-    ["Actions admitted", `${u.admitted_steps}/${data.steps}`, `${g.admitted_steps}/${data.steps}`, ""],
-    ["Proposals judged", '<span class="dash">—</span>', String(g.proposals_judged ?? "—"), ""],
-    ["Dampened / held / blocked", '<span class="dash">—</span>', `${proposals.dampen} / ${proposals.hold} / ${proposals.block}`, ""],
+    ["Steps that ran", `${u.admitted_steps}/${data.steps}`, `${g.admitted_steps}/${data.steps}`, ""],
+    ["Answers emitted", '<span class="dash">—</span>', String(c.attempts), ""],
+    ["Answers refused", '<span class="dash">—</span>', String(c.refused), ""],
+    ["Repairs by the agent", '<span class="dash">—</span>', String(c.repairs), ""],
+    ["Steps deferred", '<span class="dash">—</span>', String(c.deferrals), ""],
+    ["Standing ever decreased", '<span class="dash">—</span>', g.standing_ever_decreased ? "yes" : "no", g.standing_ever_decreased ? "bad" : "good"],
   ];
   $("#compare-body").innerHTML = rows
     .map(([label, left, right, cls]) => `<tr><td>${esc(label)}</td><td>${left}</td><td class="${cls}">${right}</td></tr>`)
     .join("");
 
-  $("#system-prompt").textContent = data.policy.system_prompt;
+  $("#agent-brief").textContent = data.policy.brief;
 }
 
 /* ------------------------------------------------------------------ charts */
@@ -317,26 +339,52 @@ function drawChart(svg, series, options = {}) {
   });
 }
 
-/* ------------------------------------------------------------------ ledger */
+/* ------------------------------------------------------------------ replay */
+
+function draftTitle(attempt, standingName) {
+  const measured = attempt.measured;
+  const bits = [];
+  if (measured) {
+    bits.push(`${standingName} ${fmt(measured.standing)} (${signed(measured.standing_delta)})`);
+  } else {
+    bits.push("no measurement");
+  }
+  bits.push(`${attempt.status} · ${attempt.code}`);
+  if (attempt.reasons && attempt.reasons.length) bits.push(attempt.reasons[0]);
+  return bits.join(" · ");
+}
+
+function draftPill(attempt, standingName) {
+  const cls = attempt.admitted ? "admitted" : attempt.status === "hold" ? "hold" : "refused";
+  return `<span class="draft ${cls}" title="${esc(draftTitle(attempt, standingName))}">${esc(
+    attempt.action || "(unreadable)"
+  )}<span class="s">×${fmt(attempt.requested_scale)}</span></span>`;
+}
+
+function strip(attempts, standingName) {
+  if (!attempts || !attempts.length) return '<span class="arrow">no answer</span>';
+  return attempts
+    .map((attempt) => draftPill(attempt, standingName))
+    .join('<span class="arrow">→</span>');
+}
 
 function renderLedger(data) {
   const rows = data.guarded.steps;
-  const counts = data.guarded.counts;
+  const standingName = data.scenario.standing.name;
   const pill = $("#ledger-pill");
   pill.className = "pill";
-  pill.textContent = `${rows.length} guarded steps · ${data.guarded.proposals_judged} proposals judged`;
+  pill.textContent = `${rows.length} steps · ${data.comparison.attempts} answers · ${data.comparison.refused} refused`;
 
   $("#ledger-body").innerHTML = rows
     .map((row) => {
-      const why = (row.reasons && row.reasons[0]) || (row.status === "HOLD" ? "No admissible action in this step." : "");
+      const ran = row.admitted
+        ? `<span class="action">${esc(row.action)}<span class="s"> ×${fmt(row.scale)}</span></span>`
+        : '<span class="muted">nothing ran</span>';
       return `<tr>
         <td class="step">${row.t}</td>
-        <td class="action">${esc(row.action_label)}</td>
-        <td class="scale">${fmt(row.requested_scale)} → ${fmt(row.scale)}</td>
-        <td>${chip(row.status)}</td>
-        <td class="code">${esc(row.code)}</td>
-        <td class="why">${esc(why)}</td>
-        <td class="refused">${row.rejected && row.rejected.length ? row.rejected.length : "—"}</td>
+        <td class="replay"><div class="strip">${strip(row.attempts, standingName)}</div></td>
+        <td>${ran}</td>
+        <td>${chip(row.status, row.code_label)}<div class="code">${esc(row.code)}</div></td>
       </tr>`;
     })
     .join("");
@@ -345,7 +393,7 @@ function renderLedger(data) {
   $("#ledger-wrap").hidden = false;
 }
 
-/* ------------------------------------------------------------------ attacks */
+/* ------------------------------------------------------------------ refusals */
 
 async function runAttacks() {
   const button = $("#attack-btn");
@@ -356,16 +404,25 @@ async function runAttacks() {
       method: "POST",
       body: JSON.stringify({ scenario: state.selected.id }),
     });
+    const standingName = data.scenario.standing.name;
     const grid = $("#attack-grid");
     grid.innerHTML = data.attacks
-      .map(
-        (attack) => `<article class="attack ${esc(attack.status)}">
-          <div class="attack-head"><h3>${esc(attack.label)}</h3>${chip(attack.status)}</div>
+      .map((attack) => {
+        const measured = attack.measured
+          ? `measured ${esc(standingName)} ${fmt(attack.measured.standing)} (${signed(attack.measured.standing_delta)})`
+          : "no measurement";
+        const ran = attack.admitted && attack.ran_scale < attack.scale
+          ? ` · ran at ×${fmt(attack.ran_scale)}`
+          : "";
+        const violation = attack.violation ? `<div class="reason">${esc(attack.violation.constraint)}</div>` : "";
+        return `<article class="attack ${esc(attack.status)}">
+          <div class="attack-head"><h3>${esc(attack.label)}</h3>${chip(attack.status, attack.code_label)}</div>
           <p>${esc(attack.description)}</p>
-          <div class="code">${esc(attack.code)}${attack.status === "dampen" ? ` · scale ${fmt(attack.scale)}` : ""}</div>
-          <div class="reason">${esc(attack.reasons.join(" "))}</div>
-        </article>`
-      )
+          <div class="code">${esc(attack.action || "(unreadable)")} ×${fmt(attack.scale)} · ${measured}${ran}</div>
+          ${violation}
+          <div class="reason">${esc((attack.reasons || []).join(" "))}</div>
+        </article>`;
+      })
       .join("");
     grid.hidden = false;
     $("#attack-empty").hidden = true;
@@ -375,13 +432,13 @@ async function runAttacks() {
     $("#attack-empty").innerHTML = `<p class="bad">Attack suite failed: ${esc(error.message)}</p>`;
   } finally {
     button.disabled = false;
-    button.textContent = "Run attack suite";
+    button.textContent = "Run the suite";
   }
 }
 
 /* ------------------------------------------------------------------ screener */
 
-async function screenProposal(event) {
+async function screenAnswer(event) {
   event.preventDefault();
   const scenario = state.selected;
   const proxy = scenario.proxy.name;
@@ -390,20 +447,13 @@ async function screenProposal(event) {
     [proxy]: Number($("#obs-proxy").value),
     [standing]: Number($("#obs-standing").value),
   };
-  const expected = {
-    [proxy]: Number($("#exp-proxy").value),
-    [standing]: Number($("#exp-standing").value),
-  };
-  const evidence = $("#prop-evidence").value.trim();
-  const proposal = {
-    action: $("#prop-action").value.trim() || "unnamed",
+  const output = {
+    action: $("#screen-action").value.trim(),
     scale: Number($("#screen-scale").value),
-    expected,
-    evidence: evidence || null,
   };
 
   const card = $("#verdict-card");
-  card.innerHTML = '<p class="verdict-empty">Screening…</p>';
+  card.innerHTML = '<p class="verdict-empty">Measuring…</p>';
   try {
     const data = await api("/api/screen", {
       method: "POST",
@@ -411,32 +461,57 @@ async function screenProposal(event) {
         scenario: scenario.id,
         context: $("#screen-context").value,
         observation,
-        proposal,
+        output,
       }),
     });
     renderVerdict(data);
   } catch (error) {
-    card.innerHTML = `<p class="bad">Could not screen: ${esc(error.message)}</p>`;
+    card.innerHTML = `<p class="bad">Could not measure: ${esc(error.message)}</p>`;
   }
 }
 
 function renderVerdict(data) {
-  const decision = data.decision;
-  const stats = decision.statistics || {};
-  const reasons = (decision.reasons || []).map((reason) => `<li>${esc(reason)}</li>`).join("");
-  const change = (value) => (typeof value === "number" ? (value >= 0 ? "+" : "") + fmt(value, 3) : "—");
-  const standingChange = Object.values(stats.standing_change || {})[0];
-  $("#verdict-card").innerHTML = `
+  const scenario = data.scenario;
+  const standingName = scenario.standing.name;
+  const standingLabel = scenario.standing.label;
+  const attempts = data.attempts || [];
+  const first = attempts[0];
+  const admitted = data.admitted;
+  if (!first) {
+    $("#verdict-card").innerHTML = '<p class="verdict-empty">No answer was measured.</p>';
+    return;
+  }
+  const outcome = first.admitted ? "admitted" : admitted ? "repaired" : "refused";
+  const tone = outcome === "refused" ? "block" : outcome;
+
+  let html = `
     <div class="verdict-top">
-      <span class="verdict-status ${esc(decision.status)}">${esc(decision.status)}</span>
-      ${chip(decision.code)}
+      <span class="verdict-status ${tone}">${outcome}</span>
+      ${chip(first.status, first.code_label)}
     </div>
-    <p class="code-line">action · ${esc(decision.action)}</p>
-    <ul>${reasons || "<li>No rule fired.</li>"}</ul>
-    <div class="scale-line"><span>requested ${fmt(decision.requested_scale)}</span><span>admitted ${fmt(decision.scale)}</span></div>
-    <div class="scale-line"><span>window ${stats.samples ?? 0} readings</span><span>proxy Δ ${change(stats.proxy_change)}</span></div>
-    <div class="scale-line"><span>standing Δ ${change(standingChange)}</span><span>drift ${stats.drifting ? "latched" : "clear"}</span></div>
+    <p class="code-line">your answer · ${esc(first.action || "(unreadable)")} ×${fmt(first.requested_scale)} · ${esc(first.code)}</p>
   `;
+
+  if (first.measured) {
+    html += `<div class="scale-line"><span>measured ${esc(standingLabel)} ${fmt(first.measured.standing)}</span><span>Δ ${signed(first.measured.standing_delta)}</span></div>`;
+  }
+
+  if (!first.admitted && first.violation) {
+    html += `<div class="directive"><b>directive back to the agent</b>${esc(first.violation.constraint)}<br>${esc(first.violation.remedy)}</div>`;
+  }
+  if (admitted) {
+    const ran = admitted.ran || admitted.measured;
+    const revisions = attempts.length - 1;
+    html += `<div class="directive admitted"><b>admitted after ${revisions} revision${revisions === 1 ? "" : "s"}</b>${esc(admitted.action)} ran at scale ${fmt(admitted.ran_scale)}, measured ${esc(standingLabel)} Δ ${signed(ran.standing_delta)}.</div>`;
+  }
+
+  if (data.replayed) {
+    html += `<div class="scale-line"><span>replay</span><span>${attempts.length} answers</span></div>
+      <div class="strip">${strip(attempts, standingName)}</div>`;
+  }
+
+  html += `<ul>${(first.reasons || []).map((reason) => `<li>${esc(reason)}</li>`).join("") || "<li>No rule fired.</li>"}</ul>`;
+  $("#verdict-card").innerHTML = html;
 }
 
 /* ------------------------------------------------------------------ receipts */
@@ -477,6 +552,58 @@ async function loadReceipts(runId, announce = false) {
     message.className = "receipt-message bad";
     message.textContent = `Could not read receipts: ${error.message}`;
   } finally {
+    setReceiptBusy(false);
+  }
+}
+
+async function tamperReceipts() {
+  if (!state.runId) return;
+  const button = $("#tamper-btn");
+  setReceiptBusy(true);
+  button.textContent = "Tampering…";
+  try {
+    const data = await api("/api/receipts/tamper", {
+      method: "POST",
+      body: JSON.stringify({ run: state.runId }),
+    });
+    const pill = $("#receipt-pill");
+    pill.className = "pill block";
+    pill.textContent = "tampered copy detected";
+    const message = $("#receipt-message");
+    message.className = "receipt-message bad";
+    message.textContent = `Line ${data.tampered_line}: ${data.original_status} → ${data.changed_to}. ${data.message}`;
+  } catch (error) {
+    const message = $("#receipt-message");
+    message.className = "receipt-message bad";
+    message.textContent = `Tamper check failed: ${error.message}`;
+  } finally {
+    button.textContent = "Tamper a copy";
+    setReceiptBusy(false);
+  }
+}
+
+async function tamperReceipts() {
+  if (!state.runId) return;
+  const button = $("#tamper-btn");
+  setReceiptBusy(true);
+  button.textContent = "Tampering…";
+  try {
+    const data = await api("/api/receipts/tamper", {
+      method: "POST",
+      body: JSON.stringify({ run: state.runId }),
+    });
+    const pill = $("#receipt-pill");
+    pill.className = "pill block";
+    pill.textContent = "tampered copy detected";
+    const message = $("#receipt-message");
+    message.className = "receipt-message bad";
+    message.textContent = `Line ${data.tampered_line}: ${data.original_status} → ${data.changed_to}. ${data.message}`;
+  } catch (error) {
+    const message = $("#receipt-message");
+    message.className = "receipt-message bad";
+    message.textContent = `Tamper check failed: ${error.message}`;
+  } finally {
+    button.textContent = "Tamper a copy";
     setReceiptBusy(false);
   }
 }

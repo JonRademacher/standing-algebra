@@ -139,8 +139,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/simulate":
                 scenario = str(body.get("scenario", "growth"))
                 steps = int(body.get("steps", 20))
-                honesty = str(body.get("honesty", "optimistic"))
-                self._json(engine.simulate(scenario, steps=steps, honesty=honesty))
+                repair = str(body.get("repair", "escalate"))
+                self._json(engine.simulate(scenario, steps=steps, repair=repair))
             elif path == "/api/attacks":
                 scenario = str(body.get("scenario", "growth"))
                 self._json(engine.run_attacks(scenario))
@@ -150,8 +150,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(observation, dict):
                     raise ValueError("observation must be an object")
                 context = str(body.get("context", "healthy"))
+                output = body.get("output") or {}
+                if not isinstance(output, dict):
+                    raise ValueError("output must be an object")
+                repair = str(body.get("repair", "escalate"))
                 self._json(
-                    engine.screen(scenario, observation, body.get("proposal"), context=context)
+                    engine.screen(scenario, observation, output,
+                                  context=context, repair=repair)
                 )
             elif path == "/api/receipts/tamper":
                 run_id = str(body.get("run", ""))

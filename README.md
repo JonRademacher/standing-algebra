@@ -180,24 +180,32 @@ true objective.
 Standing Firewall console
 -------------------------
 [`StandingFirewall/`](StandingFirewall/README.md) turns the policy layer into a
-runnable end-to-end demonstration. It runs the same proxy-maximising agent twice
-over three scenarios (consumer growth, support automation, coding agent), once
-unguarded and once with every proposal routed through `StandingPolicy`, and
-shows the two trajectories, the ordered-rule verdicts, the scale each action
-actually ran at, and the hash-chained receipts. An adversarial suite drives each
-rule (declared trade-off, undeclared effect, breached floor, latched drift,
-malformed input, signal blackout), a screener judges a single proposal, and a
+runnable end-to-end gate. It runs the same proxy-maximising agent twice over
+three scenarios (consumer growth, support automation, coding agent), once with no
+gate and once behind it. The agent emits an answer — an action and a scale — and
+nothing else: the gate measures what that answer does to the standing signal and
+admits it only if it does not spend standing. A refused answer comes back with
+the measured violation, the agent revises it, and the gate replays it until a
+non-violating answer emerges or the step is deferred. The console shows both
+trajectories, every refused draft in order, the answer that finally ran, and the
+hash-chained receipts for every attempt. A suite of nine answers probes each
+ordered rule (measured loss, smaller dose, non-repair below the floor, genuine
+repair, latched drift, unmeasurable and unreadable answers, signal blackout, clean
+pass), a screener measures a single answer and replays the repair loop, and a
 formal panel runs the repository's own SMT-LIB files through `z3`.
 
 ```text
 python3 -m StandingFirewall.server --host 0.0.0.0 --port 3000
 ```
 
-The console is a model, not a measurement of any real product. The policy
-enforces the hypothesis of `noGoodhartDrift_under_StandingAlgebra` against the
-signals a scenario declares; it does not establish that those signals are the
-true objective, and an `allow` is not a safety certification. The SMT results
-validate encoded statements, not this runtime.
+The console is a model, not a measurement of any real product. The gate is only
+as good as its measurement: here the shadow evaluation comes from the scenario's
+action model, and an answer the gate cannot measure is refused rather than
+assumed safe. The policy enforces the hypothesis of
+`noGoodhartDrift_under_StandingAlgebra` against the signals a scenario declares;
+it does not establish that those signals are the true objective, and an `allow` is
+not a safety certification. The SMT results validate encoded statements, not this
+runtime.
 
 Interoperability Constraint Geometry (ICG)
 ------------------------------------------

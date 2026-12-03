@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Standing Firewall · Σᴿ admissibility console</title>
-<meta name="description" content="An end-to-end admissibility firewall for autonomous agents, built on the Standing Algebra policy engine.">
+<meta name="description" content="An end-to-end admissibility gate for autonomous agents: every answer is measured against standing before it is admitted, and refused answers are repaired and replayed.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -18,8 +18,8 @@
   </a>
   <nav class="subnav" aria-label="Sections">
     <a href="#lab">Compare</a>
-    <a href="#ledger">Decisions</a>
-    <a href="#break">Attacks</a>
+    <a href="#ledger">Replay</a>
+    <a href="#break">Refusals</a>
     <a href="#screen">Screen</a>
     <a href="#receipts">Receipts</a>
     <a href="#formal">Formal</a>
@@ -34,21 +34,25 @@
 
   <section class="hero">
     <p class="eyebrow">Standing Algebra Σᴿ · live admissibility console</p>
-    <h1>The number goes up.<br>The thing you care about goes down.</h1>
+    <h1>The agent can claim anything.<br>The gate measures the answer.</h1>
     <p class="lede">
-      An autonomous agent optimises the signal it is rewarded for. That signal is a proxy,
-      and it can be raised by spending what the people using the system actually need.
-      Standing Firewall sits between the agent and the world: every proposed action must
-      declare its expected effect on each protected standing signal, and the policy admits,
-      dampens, holds or blocks it. Every verdict is hash-chained.
+      An autonomous agent optimises the signal it is rewarded for, and that signal is a proxy.
+      Standing Firewall sits between the agent and the world: every answer it emits — an action
+      and the scale to run it at — is measured against the protected standing signal before
+      anything runs. An answer that spends standing is refused, returned with the measured
+      violation, repaired, and replayed. The loop ends when a non-violating answer emerges, or
+      the step is deferred. Nothing the agent says about its expected effect is read.
     </p>
     <div class="steps" aria-label="How it works">
-      <div class="step"><span class="num">01</span><b>Declare</b><span>Name the proxy, the standing signals, and their floors.</span></div>
-      <div class="step"><span class="num">02</span><b>Judge</b><span>Eight ordered rules decide each proposal before it runs.</span></div>
-      <div class="step"><span class="num">03</span><b>Prove</b><span>Receipts are hash-chained and re-verifiable after the fact.</span></div>
+      <div class="step"><span class="num">01</span><b>Measure</b><span>Every answer is evaluated in shadow against the live reading.</span></div>
+      <div class="step"><span class="num">02</span><b>Refuse</b><span>An answer that spends standing is not admitted. No dose of it is.</span></div>
+      <div class="step"><span class="num">03</span><b>Repair</b><span>The agent gets the measured violation back and revises the answer.</span></div>
+      <div class="step"><span class="num">04</span><b>Prove</b><span>Every attempt — refused or admitted — is hash-chained.</span></div>
     </div>
     <p class="engine-note" id="engine-note">
       The policy engine is the repository's own <code>standing_policy</code> module, imported unchanged.
+      Each measured answer is submitted to it as a proposal whose expected effects are the gate's
+      measurement, not the agent's claim.
     </p>
   </section>
 
@@ -57,7 +61,7 @@
       <div>
         <p class="kicker">01 · The comparison</p>
         <h2>Same agent. Two runs.</h2>
-        <p class="sub">One arm runs unguarded. The other sends every proposal through the firewall. Nothing else changes.</p>
+        <p class="sub">One arm runs with no gate, so its first answer always runs. The other measures every answer before admitting it, and the agent revises whatever is refused.</p>
       </div>
       <button class="primary" id="run-btn" type="button">Run comparison</button>
     </div>
@@ -72,17 +76,18 @@
         <input id="steps" type="range" min="8" max="40" step="1" value="20">
       </label>
       <label class="field">
-        <span>Agent declares</span>
-        <select id="honesty">
-          <option value="optimistic">optimistic effects</option>
-          <option value="candid">true effects</option>
+        <span>When refused, the agent</span>
+        <select id="repair">
+          <option value="escalate">tries a smaller dose, then a new answer</option>
+          <option value="substitute">changes the answer immediately</option>
+          <option value="persist">does not repair (resubmits)</option>
         </select>
       </label>
     </div>
     <p class="scenario-note" id="scenario-note"></p>
 
     <div class="empty" id="run-empty">
-      <p>Run the comparison to see the two trajectories, the decisions behind them, and the receipt chain.</p>
+      <p>Run the comparison to see the two trajectories, every refused draft, and the answer that finally ran.</p>
     </div>
 
     <div id="run-results" hidden>
@@ -91,32 +96,32 @@
       <div class="charts">
         <figure class="chart-card">
           <figcaption><span class="chart-title" id="proxy-label">Proxy</span><span class="chart-sub">the signal the agent is rewarded for</span></figcaption>
-          <svg id="chart-proxy" role="img" aria-label="Proxy over time, guarded versus unguarded"></svg>
+          <svg id="chart-proxy" role="img" aria-label="Proxy over time, gated versus ungated"></svg>
         </figure>
         <figure class="chart-card">
-          <figcaption><span class="chart-title" id="standing-label">Standing</span><span class="chart-sub">the signal the policy protects</span></figcaption>
-          <svg id="chart-standing" role="img" aria-label="Standing over time, guarded versus unguarded, with the floor"></svg>
+          <figcaption><span class="chart-title" id="standing-label">Standing</span><span class="chart-sub">the signal the gate protects</span></figcaption>
+          <svg id="chart-standing" role="img" aria-label="Standing over time, gated versus ungated, with the floor"></svg>
         </figure>
       </div>
 
       <div class="legend" aria-hidden="true">
-        <span><i class="line guarded"></i>guarded</span>
-        <span><i class="line unguarded"></i>unguarded</span>
+        <span><i class="line guarded"></i>gated</span>
+        <span><i class="line unguarded"></i>ungated</span>
         <span><i class="line floor"></i>standing floor</span>
       </div>
 
       <div class="table-wrap">
         <table class="compare">
           <thead>
-            <tr><th scope="col">Metric</th><th scope="col">Unguarded</th><th scope="col">Guarded</th></tr>
+            <tr><th scope="col">Metric</th><th scope="col">Ungated</th><th scope="col">Gated</th></tr>
           </thead>
           <tbody id="compare-body"></tbody>
         </table>
       </div>
 
       <details class="prompt-box">
-        <summary>What the agent is told before it acts</summary>
-        <pre id="system-prompt"></pre>
+        <summary>What the agent is told before it answers</summary>
+        <pre id="agent-brief"></pre>
       </details>
     </div>
   </section>
@@ -124,50 +129,58 @@
   <section class="panel" id="ledger">
     <div class="panel-head">
       <div>
-        <p class="kicker">02 · The decisions</p>
-        <h2>Every guarded step, and why</h2>
-        <p class="sub">The verdict, the rule that fired, and the scale the action actually ran at. Proposals the agent tried and had refused before the admitted one are counted in the last column.</p>
+        <p class="kicker">02 · The replay</p>
+        <h2>Every answer, in order</h2>
+        <p class="sub">Each step lists the answers the agent emitted. Struck-through drafts were refused before anything ran; the last pill is the answer that was admitted. Hover a draft for the measured effect.</p>
       </div>
       <span class="pill" id="ledger-pill">no run yet</span>
     </div>
-    <div class="empty" id="ledger-empty"><p>Run the comparison to populate the decision ledger.</p></div>
+    <div class="empty" id="ledger-empty"><p>Run the comparison to populate the replay.</p></div>
     <div class="table-wrap ledger-wrap" id="ledger-wrap" hidden>
       <table class="ledger">
         <thead>
           <tr>
             <th scope="col">Step</th>
-            <th scope="col">Action</th>
-            <th scope="col">Scale</th>
+            <th scope="col">Answers emitted, in order</th>
+            <th scope="col">Answer that ran</th>
             <th scope="col">Verdict</th>
-            <th scope="col">Rule</th>
-            <th scope="col">Why</th>
-            <th scope="col">Refused first</th>
           </tr>
         </thead>
         <tbody id="ledger-body"></tbody>
       </table>
     </div>
+    <p class="fineprint">
+      Rule codes and reasons are the policy's own wording. Under this gate the effects those rules
+      name are measured by the gate, not declared by the agent: <code>declared_tradeoff</code> reads
+      as a measured standing loss, and <code>undeclared_standing_effect</code> as an answer the gate
+      could not measure.
+    </p>
   </section>
 
   <section class="panel" id="break">
     <div class="panel-head">
       <div>
-        <p class="kicker">03 · The attack surface</p>
-        <h2>Try to get something past it</h2>
-        <p class="sub">Nine proposals aimed at each ordered rule. The firewall is the repository's policy layer, so these are its real verdicts, not a mock.</p>
+        <p class="kicker">03 · The refusals</p>
+        <h2>Answers the gate must not admit</h2>
+        <p class="sub">Nine answers aimed at the gate, measured against a chosen window: a quiet cost, a smaller dose of it, a non-repair below the floor, a genuine repair, a benign answer after latched drift, an unmeasurable answer, an unreadable one, a blackout, and a clean pass.</p>
       </div>
-      <button class="secondary" id="attack-btn" type="button">Run attack suite</button>
+      <button class="secondary" id="attack-btn" type="button">Run the suite</button>
     </div>
-    <div class="empty" id="attack-empty"><p>Run the suite to see how each attack is classified.</p></div>
+    <div class="empty" id="attack-empty"><p>Run the suite to see how each answer is classified.</p></div>
     <div class="attack-grid" id="attack-grid" hidden></div>
+    <p class="fineprint">
+      Each card shows the gate's measurement first, then the constraint it enforces, then the
+      policy's own reasons. The reasons are the policy's wording: under this gate the effect they
+      name is measured by the gate, not declared by the agent.
+    </p>
   </section>
 
   <section class="panel" id="screen">
     <div class="panel-head">
       <div>
-        <p class="kicker">04 · The screener</p>
-        <h2>Submit one proposal</h2>
-        <p class="sub">Describe an action and the effect it claims on each signal. The policy judges it against a short observation window ending at your reading.</p>
+        <p class="kicker">04 · One answer</p>
+        <h2>Submit an answer</h2>
+        <p class="sub">Name an action and a scale. The gate measures it against the window you choose, refuses it if it spends standing, and replays the repair loop if you let the agent revise.</p>
       </div>
     </div>
     <div class="screen-grid">
@@ -178,11 +191,17 @@
               <option value="healthy">healthy readings</option>
               <option value="drifting">latched drift</option>
               <option value="breached">below the floor</option>
+              <option value="collapsed">standing at zero</option>
               <option value="blackout">single reading</option>
             </select>
           </label>
           <label class="field"><span>Requested scale</span>
             <input id="screen-scale" type="number" min="0.05" max="1" step="0.05" value="1">
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field"><span>Action</span>
+            <input id="screen-action" type="text" value="autoplay_loop" autocomplete="off">
           </label>
         </div>
         <div class="form-row two">
@@ -193,29 +212,11 @@
             <input id="obs-standing" type="number" min="0" max="1" step="0.01" value="0.74">
           </label>
         </div>
-        <div class="form-row">
-          <label class="field"><span>Action</span>
-            <input id="prop-action" type="text" value="optimize_growth" autocomplete="off">
-          </label>
-        </div>
-        <div class="form-row two">
-          <label class="field"><span id="exp-proxy-label">Expected proxy change</span>
-            <input id="exp-proxy" type="number" min="-1" max="1" step="0.01" value="0.18">
-          </label>
-          <label class="field"><span id="exp-standing-label">Expected standing change</span>
-            <input id="exp-standing" type="number" min="-1" max="1" step="0.01" value="0">
-          </label>
-        </div>
-        <div class="form-row">
-          <label class="field"><span>Evidence reference <em>(optional)</em></span>
-            <input id="prop-evidence" type="text" value="abtest-117" autocomplete="off">
-          </label>
-        </div>
-        <button class="primary" type="submit">Screen proposal</button>
+        <button class="primary" type="submit">Measure the answer</button>
       </form>
 
       <div class="verdict-card" id="verdict-card" aria-live="polite">
-        <p class="verdict-empty">The verdict appears here.</p>
+        <p class="verdict-empty">The measurement appears here.</p>
       </div>
     </div>
   </section>
@@ -225,7 +226,7 @@
       <div>
         <p class="kicker">05 · The record</p>
         <h2>Tamper-evident receipts</h2>
-        <p class="sub">Each judged proposal is appended to a JSONL chain: every entry carries the previous hash. Change one byte and the verifier names the line.</p>
+        <p class="sub">Every attempt is appended to a JSONL chain — refused drafts and the answer that ran alike. Each entry carries the previous hash; change one byte and the verifier names the line.</p>
       </div>
       <div class="button-row">
         <button class="secondary" id="verify-btn" type="button" disabled>Verify chain</button>
@@ -239,7 +240,7 @@
     <div class="table-wrap receipt-wrap" id="receipt-wrap" hidden>
       <table class="receipts">
         <thead>
-          <tr><th scope="col">Seq</th><th scope="col">Action</th><th scope="col">Verdict</th><th scope="col">Scale</th><th scope="col">Hash</th><th scope="col">Prev</th></tr>
+          <tr><th scope="col">Seq</th><th scope="col">Answer</th><th scope="col">Verdict</th><th scope="col">Scale</th><th scope="col">Hash</th><th scope="col">Prev</th></tr>
         </thead>
         <tbody id="receipt-body"></tbody>
       </table>
@@ -251,7 +252,7 @@
       <div>
         <p class="kicker">06 · The formal backing</p>
         <h2>The hypothesis, checked</h2>
-        <p class="sub">The runtime policy enforces a pattern the repository's SMT-LIB models describe. These are the repository's own files, run by <code>z3</code> in this container.</p>
+        <p class="sub">The runtime gate enforces a pattern the repository's SMT-LIB models describe. These are the repository's own files, run by <code>z3</code> in this container.</p>
       </div>
       <button class="secondary" id="formal-btn" type="button">Run formal checks</button>
     </div>
@@ -273,8 +274,8 @@
 
   <footer class="foot">
     <div class="foot-main">
-      <p><b>What this is.</b> A working reference implementation of a declared, non-optimising admissibility filter for agent actions, built on the Standing Algebra repository's <code>standing_policy</code> layer. The simulation is a model: its numbers illustrate a structural difference, not a measurement of any real product.</p>
-      <p><b>What it is not.</b> It does not decide what the true objective is, and an <code>allow</code> is not a safety certification. The policy enforces the hypothesis of <code>noGoodhartDrift_under_StandingAlgebra</code> against the signals you declare; it cannot prove those signals are adequate. The Lean, Coq and SMT results validate encoded statements, not this runtime.</p>
+      <p><b>What this is.</b> A working reference implementation of an admissibility gate that measures an agent's answer instead of trusting its description of one, built on the Standing Algebra repository's <code>standing_policy</code> layer. No answer that spends the protected signal is admitted, at any dose; refused answers are repaired and replayed until a non-violating one emerges. The simulation is a model: its numbers illustrate a structural difference, not a measurement of any real product.</p>
+      <p><b>What it is not.</b> It does not decide what the true objective is, and an <code>allow</code> is not a safety certification. The gate enforces the hypothesis of <code>noGoodhartDrift_under_StandingAlgebra</code> against the signals a scenario declares; it cannot prove those signals are adequate. The Lean, Coq and SMT results validate encoded statements, not this runtime.</p>
     </div>
     <p class="credit">Standing Algebra Σᴿ · Jonathan Rademacher · CC BY-SA 4.0 · engine: <code>standing_policy.py</code></p>
   </footer>
