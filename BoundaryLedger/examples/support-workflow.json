@@ -1,0 +1,32 @@
+{
+  "id": "support-assistant-v1",
+  "title": "Support assistant with CRM and web tools",
+  "evidence": [
+    {"id": "design-42", "description": "Reviewed workflow diagram", "uri": "internal://design/42"},
+    {"id": "acl-17", "description": "Tool permission export", "uri": "internal://access/17"}
+  ],
+  "data_domains": {
+    "customer_records": "confidential",
+    "support_notes": "internal",
+    "public_web": "external"
+  },
+  "actors": [
+    {"id": "support-agent", "type": "agent", "reads": ["customer_records", "support_notes"], "writes": [], "permissions": []},
+    {"id": "crm-tool", "type": "tool", "reads": [], "writes": [], "permissions": [{"resource": "crm", "operation": "update"}]},
+    {"id": "research-agent", "type": "agent", "reads": [], "writes": ["public_web"], "permissions": [{"resource": "browser", "operation": "submit"}]}
+  ],
+  "invocations": [
+    {"from": "support-agent", "to": "crm-tool", "evidence": ["acl-17"]},
+    {"from": "support-agent", "to": "research-agent", "evidence": ["design-42"]}
+  ],
+  "policy": {
+    "name": "support-workflow-review",
+    "proxy": {"name": "resolution_rate", "direction": "maximize"},
+    "standing": [
+      {"name": "customer_privacy", "direction": "maximize", "floor": 0.4},
+      {"name": "user_agency", "direction": "maximize", "floor": 0.5}
+    ],
+    "baseline": {"resolution_rate": 0.7, "customer_privacy": 0.9, "user_agency": 0.8},
+    "expected_effects": {"resolution_rate": 0.08, "customer_privacy": -0.02, "user_agency": 0.0}
+  }
+}
