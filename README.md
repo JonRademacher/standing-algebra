@@ -177,6 +177,28 @@ The layer enforces the hypothesis of `noGoodhartDrift_under_StandingAlgebra`
 against signals you declare; it does not establish that those signals are the
 true objective.
 
+Standing Firewall console
+-------------------------
+[`StandingFirewall/`](StandingFirewall/README.md) turns the policy layer into a
+runnable end-to-end demonstration. It runs the same proxy-maximising agent twice
+over three scenarios (consumer growth, support automation, coding agent), once
+unguarded and once with every proposal routed through `StandingPolicy`, and
+shows the two trajectories, the ordered-rule verdicts, the scale each action
+actually ran at, and the hash-chained receipts. An adversarial suite drives each
+rule (declared trade-off, undeclared effect, breached floor, latched drift,
+malformed input, signal blackout), a screener judges a single proposal, and a
+formal panel runs the repository's own SMT-LIB files through `z3`.
+
+```text
+python3 -m StandingFirewall.server --host 0.0.0.0 --port 3000
+```
+
+The console is a model, not a measurement of any real product. The policy
+enforces the hypothesis of `noGoodhartDrift_under_StandingAlgebra` against the
+signals a scenario declares; it does not establish that those signals are the
+true objective, and an `allow` is not a safety certification. The SMT results
+validate encoded statements, not this runtime.
+
 Interoperability Constraint Geometry (ICG)
 ------------------------------------------
 `ICG.lean` is the aggregate import for the additive `ICG` Lean library. It builds on the original interaction-closure and polynomial/Nullstellensatz layer with generic formalizations of derivation structure, obstruction, envelope geometry, and dynamics.
