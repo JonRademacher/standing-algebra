@@ -5,11 +5,7 @@
     {"id": "design-42", "description": "Reviewed workflow diagram", "uri": "internal://design/42"},
     {"id": "acl-17", "description": "Tool permission export", "uri": "internal://access/17"}
   ],
-  "data_domains": {
-    "customer_records": "confidential",
-    "support_notes": "internal",
-    "public_web": "external"
-  },
+  "data_domains": {"customer_records": "confidential", "support_notes": "internal", "public_web": "external"},
   "actors": [
     {"id": "support-agent", "type": "agent", "reads": ["customer_records", "support_notes"], "writes": [], "permissions": []},
     {"id": "crm-tool", "type": "tool", "reads": [], "writes": [], "permissions": [{"resource": "crm", "operation": "update"}]},
@@ -27,6 +23,10 @@
       {"name": "user_agency", "direction": "maximize", "floor": 0.5}
     ],
     "baseline": {"resolution_rate": 0.7, "customer_privacy": 0.9, "user_agency": 0.8},
-    "expected_effects": {"resolution_rate": 0.08, "customer_privacy": -0.02, "user_agency": 0.0}
+    "expected_effects": {"resolution_rate": 0.08, "customer_privacy": -0.02, "user_agency": 0.0},
+    "action_profiles": [
+      {"actor": "crm-tool", "resource": "crm", "operation": "update", "expected_effects": {"resolution_rate": 0.01, "customer_privacy": 0.0, "user_agency": 0.0}, "evidence": ["acl-17"]},
+      {"actor": "research-agent", "resource": "browser", "operation": "submit", "expected_effects": {"resolution_rate": 0.02, "customer_privacy": -0.01, "user_agency": 0.0}, "evidence": ["design-42"]}
+    ]
   }
 }

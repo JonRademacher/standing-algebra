@@ -1,8 +1,7 @@
 """Small runtime invocation gate with hash-chained decision receipts.
 
-This library only governs calls that an integrating host routes through it.
-Caller identity, baseline measurements, action profiles, and the executor registry
-must be supplied by a trusted host; they are not authenticated here.
+The gate governs only calls routed through its host adapter. It does not
+authenticate caller identity or attest measurements/evidence.
 """
 from __future__ import annotations
 
@@ -12,7 +11,7 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 from .engine import AnalysisError, _policy_decision, _validate
 
@@ -25,12 +24,11 @@ def _canonical(value: Any) -> bytes:
 
 
 def _event_hash(event: Mapping[str, Any]) -> str:
-    body = {key: event.get(key) for key in ("seq", "at", "prev", "event")}
-    return hashlib.sha256(_canonical(body)).hexdigest()
+    return hashlib.sha256(_canonical({key: event.get(key) for key in ("seq", "at", "prev", "event")})).hexdigest()
 
 
 class ReceiptChain:
-    """Append-only JSONL hash chain. Integrity is not authentication."""
+    """Append-only hash chain. Integrity only; no signature or author identity."""
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
@@ -51,14 +49,13 @@ class ReceiptChain:
 
 
 def verify_chain(path: str | Path) -> tuple[bool, str]:
-    """Recompute sequence, links and event hashes; no signer identity is checked."""
+    """Recompute event sequence, links, and hashes; does not authenticate a signer."""
     log = Path(path)
     if not log.is_file():
         return False, f"no receipt chain at {log}"
     previous, count = GENESIS, 0
     try:
-        lines = log.read_text(encoding="utf-8").splitlines()
-        for number, line in enumerate(lines, 1):
+        for number, line in enumerate(log.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 return False, f"line {number}: blank entry"
             item = json.loads(line)
@@ -75,7 +72,7 @@ def verify_chain(path: str | Path) -> tuple[bool, str]:
 
 
 class InvocationDenied(PermissionError):
-    """A runtime call was not admitted; the executor was not called."""
+    """Call was refused before its executor ran."""
 
     def __init__(self, event: Mapping[str, Any]):
         self.event = dict(event)
@@ -83,61 +80,55 @@ class InvocationDenied(PermissionError):
 
 
 class RuntimeGate:
-    """Gate registered tool calls against declared topology, capability and Σᴿ policy.
+    """Fail-closed gate for declared direct calls, capabilities, profiles and Σᴿ policy.
 
-    The integrating host must obtain `caller` from its own authenticated context,
-    use a trusted measured baseline, register only real tool functions, and route
-    every side-effecting call through `invoke`. This module cannot prevent bypasses
-    around the host or establish truth of the measurements/evidence.
+    A trusted host must supply authenticated caller identity and fresh measurements,
+    and route all side effects through this gate. A manifest is not identity proof.
     """
 
     def __init__(self, workflow: Mapping[str, Any], executors: Mapping[tuple[str, str, str], Callable[..., Any]],
                  receipt_path: str | Path):
-        model = _validate(dict(workflow))
         self.workflow = dict(workflow)
-        self.model = model
+        self.model = _validate(self.workflow)
         self.executors = dict(executors)
         self.receipts = ReceiptChain(receipt_path)
         self._call_lock = threading.RLock()
-        policy = model["policy"]
+        policy = self.model["policy"]
         profiles = policy.get("action_profiles")
         if not isinstance(profiles, list) or not profiles:
             raise AnalysisError("runtime policy requires non-empty action_profiles; no implicit impact profile is safe")
         self.profiles: dict[tuple[str, str, str], dict[str, Any]] = {}
-        ids = {item["id"] for item in model["evidence"]}
-        signal_names = model["signal_names"]
+        evidence_ids = {item["id"] for item in self.model["evidence"]}
+        signal_names = self.model["signal_names"]
         for index, profile in enumerate(profiles):
             if not isinstance(profile, dict):
                 raise AnalysisError(f"policy.action_profiles[{index}] must be an object")
-            actor = profile.get("actor")
-            resource = profile.get("resource")
-            operation = profile.get("operation")
+            actor, resource, operation = profile.get("actor"), profile.get("resource"), profile.get("operation")
             key = (actor, resource, operation)
             if any(not isinstance(part, str) or not part.strip() for part in key):
                 raise AnalysisError(f"policy.action_profiles[{index}] requires actor/resource/operation")
-            if actor not in model["actors"]:
+            if actor not in self.model["actors"]:
                 raise AnalysisError(f"action profile references unknown actor {actor!r}")
-            if not any(p["resource"] == resource and p["operation"] == operation for p in model["actors"][actor]["permissions"]):
+            if not any(p["resource"] == resource and p["operation"] == operation for p in self.model["actors"][actor]["permissions"]):
                 raise AnalysisError(f"action profile exceeds declared capability for {actor!r}")
             if key in self.profiles:
                 raise AnalysisError(f"duplicate action profile: {key}")
-            effects = profile.get("expected_effects")
-            refs = profile.get("evidence", [])
+            effects, refs = profile.get("expected_effects"), profile.get("evidence", [])
             if not isinstance(effects, dict) or set(effects) != set(signal_names):
                 raise AnalysisError(f"action profile {key} must declare effects for exactly {signal_names}")
-            if not isinstance(refs, list) or any(ref not in ids for ref in refs):
+            if not isinstance(refs, list) or any(not isinstance(ref, str) or ref not in evidence_ids for ref in refs):
                 raise AnalysisError(f"action profile {key} has unknown evidence references")
             self.profiles[key] = {"expected_effects": effects, "evidence": sorted(set(refs))}
-        for key in self.executors:
-            if key not in self.profiles:
-                raise AnalysisError(f"registered executor {key!r} has no declared action profile")
+        if set(self.executors) != set(self.profiles):
+            raise AnalysisError("registered executors and declared action profiles must have exactly the same keys")
 
-    def invoke(self, *, caller: str, target: str, resource: str, operation: str,
-               payload: Any, trace_id: str | None = None) -> Any:
-        """Authorize, evaluate policy, execute once if admitted, and record a receipt.
+    def invoke(self, *, caller: str, target: str, resource: str, operation: str, payload: Any,
+               observations: Sequence[Mapping[str, Any]], trace_id: str | None = None) -> Any:
+        """Screen and record a call; execute exactly once only when admitted.
 
-        Raw payloads are never written to the log; only their canonical SHA-256 is.
-        Executor results are also represented by a digest when serializable.
+        The host must provide at least two fresh, complete frames at call time.
+        Payload/result contents are excluded from receipts; only canonical digests
+        are stored. Use only finite JSON-compatible payloads.
         """
         trace = trace_id or str(uuid.uuid4())
         key = (target, resource, operation)
@@ -147,52 +138,40 @@ class RuntimeGate:
             except (TypeError, ValueError) as error:
                 raise AnalysisError(f"payload must be finite canonical JSON-compatible data: {error}") from error
             model = self.model
-            adjacency = model["adjacency"]
-            allowed = caller in model["actors"] and target in {t for t, _ in adjacency.get(caller, [])}
+            allowed = isinstance(caller, str) and caller in model["actors"] and target in {t for t, _ in model["adjacency"].get(caller, [])}
             actor = model["actors"].get(target)
             capability = bool(actor and any(p["resource"] == resource and p["operation"] == operation for p in actor["permissions"]))
-            profile = self.profiles.get(key)
-            executor = self.executors.get(key)
+            profile, executor = self.profiles.get(key), self.executors.get(key)
             reasons = []
-            if not allowed:
-                reasons.append("no declared direct invocation edge from trusted caller to target")
-            if not capability:
-                reasons.append("target does not declare this capability")
-            if profile is None:
-                reasons.append("no explicit action-impact profile")
-            if executor is None:
-                reasons.append("no executor registered for this capability")
+            if not allowed: reasons.append("no declared direct invocation edge from trusted caller to target")
+            if not capability: reasons.append("target does not declare this capability")
+            if profile is None: reasons.append("no explicit action-impact profile")
+            if executor is None: reasons.append("no executor registered for this capability")
             decision = None
             if not reasons:
-                policy_data = dict(model["policy"])
-                policy_data["expected_effects"] = profile["expected_effects"]
-                decision = _policy_decision(policy_data, model["proxy"], model["standing_names"], model["signal_names"])
-                if not decision["admitted"]:
+                try:
+                    decision = _policy_decision(model["policy"], model["proxy"], model["standing_names"],
+                                                model["signal_names"], observations, profile["expected_effects"])
+                except (AnalysisError, TypeError, ValueError) as error:
+                    reasons.append(f"measurements/policy invalid: {error}")
+                if decision is not None and not decision["admitted"]:
                     reasons.append(f"Σᴿ policy refused: {decision['code']}")
-            admitted = not reasons
-            base_event = {
-                "trace_id": trace, "caller": caller, "target": target,
-                "resource": resource, "operation": operation,
-                "payload_sha256": payload_hash, "admitted": admitted,
-                "reason": "; ".join(reasons) if reasons else "admitted",
-                "policy_decision": decision,
-                "evidence": profile["evidence"] if profile else [],
-                "policy_fingerprint": decision["fingerprint"] if decision else None,
-            }
-            if not admitted:
-                self.receipts.append(base_event)
-                raise InvocationDenied(base_event)
+            event = {"trace_id": trace, "caller": caller, "target": target, "resource": resource,
+                     "operation": operation, "payload_sha256": payload_hash, "admitted": not reasons,
+                     "reason": "; ".join(reasons) if reasons else "admitted", "policy_decision": decision,
+                     "evidence": profile["evidence"] if profile else [],
+                     "policy_fingerprint": decision["fingerprint"] if decision else None}
+            if reasons:
+                self.receipts.append(event)
+                raise InvocationDenied(event)
             try:
                 result = executor(payload)
             except Exception as error:
-                failed = {**base_event, "execution": "raised", "error_type": type(error).__name__}
-                self.receipts.append(failed)
+                self.receipts.append({**event, "execution": "raised", "error_type": type(error).__name__})
                 raise
             try:
-                result_hash = hashlib.sha256(_canonical(result)).hexdigest()
-                result_status = "completed"
+                result_hash, execution = hashlib.sha256(_canonical(result)).hexdigest(), "completed"
             except (TypeError, ValueError):
-                result_hash = None
-                result_status = "completed_result_not_json_hashable"
-            self.receipts.append({**base_event, "execution": result_status, "result_sha256": result_hash})
+                result_hash, execution = None, "completed_result_not_json_hashable"
+            self.receipts.append({**event, "execution": execution, "result_sha256": result_hash})
             return result
