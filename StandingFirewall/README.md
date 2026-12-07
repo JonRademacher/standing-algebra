@@ -73,6 +73,7 @@ loop from another process.
 | `GET` | `/api/receipts` | `?run=<id>` | trimmed chain entries and verification |
 | `POST` | `/api/receipts/tamper` | `{"run": "<id>"}` | verification of an altered copy |
 | `GET` | `/api/formal` | `?refresh=1` | the SMT-LIB suite verdicts |
+| `GET` | `/api/comparator` | `?scenario=<id>` | the same answers judged by an independent baseline, with the per-rule ablation sensitivity |
 
 An **answer** is `{"action": "<catalog name>", "scale": 0 < s <= 1}`. That is the
 whole agent-side protocol: there is no field for a claimed effect on standing.
@@ -127,6 +128,13 @@ effects are a model, not measurements of any real product.
 
 - The console demonstrates a structural difference between a gated and an ungated
   agent loop. It does not measure any real system.
+- The second arm (`comparator.py`) is a second implementation of the *same
+  declared policy*, not a prior-art system, and the nine answers are this
+  console's own adversarial set. What it establishes is that the gate's verdicts
+  do not depend on one implementation's quirks: the arms share no decision code,
+  and ablating a rule from the baseline produces a detectable divergence. Where
+  two rules cover the same answers, the ablation reports the masking rather than
+  claiming both are load-bearing.
 - **The gate is only as good as its measurement.** In this console the shadow
   evaluation comes from the scenario's action model. In a real deployment that is
   the hard part: you need a trustworthy estimate of what an answer does to the

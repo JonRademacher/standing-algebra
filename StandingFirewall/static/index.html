@@ -20,6 +20,7 @@
     <a href="#lab">Compare</a>
     <a href="#ledger">Replay</a>
     <a href="#break">Refusals</a>
+    <a href="#arms">Second opinion</a>
     <a href="#screen">Screen</a>
     <a href="#receipts">Receipts</a>
     <a href="#formal">Formal</a>
@@ -175,10 +176,36 @@
     </p>
   </section>
 
+  <section class="panel" id="arms">
+    <div class="panel-head">
+      <div>
+        <p class="kicker">04 · Second opinion</p>
+        <h2>The same answers, judged twice</h2>
+        <p class="sub">A second implementation of the same policy, written from the rules rather than from the gate's code, decides each answer on its own. The table shows where the two arms part company.</p>
+      </div>
+      <button class="secondary" id="arms-btn" type="button">Run comparison</button>
+    </div>
+    <div class="table-wrap">
+      <table class="formal">
+        <thead>
+          <tr><th scope="col">Answer</th><th scope="col">Gate</th><th scope="col">Independent baseline</th><th scope="col">Outcome</th></tr>
+        </thead>
+        <tbody id="arms-body">
+          <tr><td colspan="4" class="muted-cell">Run the comparison to judge every answer twice.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fineprint" id="arms-note">
+      A comparison that cannot fail proves nothing. Each rule is then ablated from the baseline one
+      at a time: a rule whose removal changes no verdict is reported as masked or unexercised rather
+      than assumed to be load-bearing.
+    </p>
+  </section>
+
   <section class="panel" id="screen">
     <div class="panel-head">
       <div>
-        <p class="kicker">04 · One answer</p>
+        <p class="kicker">05 · One answer</p>
         <h2>Submit an answer</h2>
         <p class="sub">Name an action and a scale. The gate measures it against the window you choose, refuses it if it spends standing, and replays the repair loop if you let the agent revise.</p>
       </div>
@@ -224,7 +251,7 @@
   <section class="panel" id="receipts">
     <div class="panel-head">
       <div>
-        <p class="kicker">05 · The record</p>
+        <p class="kicker">06 · The record</p>
         <h2>Tamper-evident receipts</h2>
         <p class="sub">Every attempt is appended to a JSONL chain — refused drafts and the answer that ran alike. Each entry carries the previous hash; change one byte and the verifier names the line.</p>
       </div>
@@ -250,7 +277,7 @@
   <section class="panel" id="formal">
     <div class="panel-head">
       <div>
-        <p class="kicker">06 · The formal backing</p>
+        <p class="kicker">07 · The formal backing</p>
         <h2>The hypothesis, checked</h2>
         <p class="sub">The runtime gate enforces a pattern the repository's SMT-LIB models describe. These are the repository's own files, run by <code>z3</code> in this container.</p>
       </div>

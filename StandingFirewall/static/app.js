@@ -157,6 +157,7 @@ function wire() {
 
   $("#run-btn").addEventListener("click", runComparison);
   $("#attack-btn").addEventListener("click", runAttacks);
+  $("#arms-btn").addEventListener("click", runArms);
   $("#formal-btn").addEventListener("click", runFormal);
   $("#verify-btn").addEventListener("click", () => loadReceipts(state.runId, true));
   $("#tamper-btn").addEventListener("click", tamperReceipts);
@@ -667,6 +668,54 @@ async function runFormal() {
   } catch (error) {
     $("#formal-body").innerHTML = `<tr><td colspan="4" class="muted-cell">Formal checks failed: ${esc(error.message)}</td></tr>`;
     button.textContent = "Run formal checks";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/* ----------------------------------------------------------- second arm */
+
+async function runArms() {
+  const button = $("#arms-btn");
+  button.disabled = true;
+  button.textContent = "Comparing…";
+  try {
+    const data = await api(`/api/comparator?scenario=${encodeURIComponent(state.selected.id)}`);
+    const cell = (arm) => {
+      const ran = arm.admitted && arm.ran_scale < 0.999
+        ? ` <span class="note">ran ×${fmt(arm.ran_scale)}</span>`
+        : "";
+      return `${chip(arm.status, arm.code)}${ran}`;
+    };
+    $("#arms-body").innerHTML = data.cases
+      .map((row) => `<tr>
+        <td>${esc(row.label)}<span class="note"><code>${esc(row.id)}</code></span></td>
+        <td>${cell(row.gate)}</td>
+        <td>${cell(row.baseline)}</td>
+        <td>${row.agree ? chip("allow", "same") : chip("block", "differs")}</td>
+      </tr>`)
+      .join("");
+    const summary = data.ablations
+      .map((item) => {
+        if (item.divergences) {
+          const plural = item.divergences === 1 ? "" : "s";
+          return `${item.rule}: ${item.divergences} flip${plural} (${item.cases.join(", ")})`;
+        }
+        if (item.unmasked_divergences) {
+          return `${item.rule}: masked by ${item.masked_by}, ${item.unmasked_divergences} flips without it`;
+        }
+        return `${item.rule}: no effect on this corpus`;
+      })
+      .join(" · ");
+    $("#arms-note").innerHTML =
+      `<b>${data.agreements} of ${data.case_count}</b> answers get the same outcome from both arms` +
+      (data.divergences ? `; <b>${data.divergences} differ</b>.` : ".") +
+      ` Ablations — ${esc(summary)}.`;
+    button.textContent = "Re-run comparison";
+  } catch (error) {
+    $("#arms-body").innerHTML =
+      `<tr><td colspan="4" class="muted-cell">Comparison failed: ${esc(error.message)}</td></tr>`;
+    button.textContent = "Run comparison";
   } finally {
     button.disabled = false;
   }

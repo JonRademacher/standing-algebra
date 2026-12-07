@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import engine
+from . import comparator, engine
 
 STATIC = Path(__file__).resolve().parent / "static"
 CONTENT_TYPES = {
@@ -122,6 +122,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._error(400, "missing run id")
                     return
                 self._json(engine.receipt_entries(run_id))
+            elif path == "/api/comparator":
+                scenario = query.get("scenario", ["growth"])[0]
+                self._json(comparator.compare(scenario))
             elif path == "/api/formal":
                 refresh = query.get("refresh", ["0"])[0] in ("1", "true", "yes")
                 self._json(engine.formal_checks(refresh=refresh))
