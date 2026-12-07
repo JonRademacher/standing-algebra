@@ -74,6 +74,8 @@ loop from another process.
 | `POST` | `/api/receipts/tamper` | `{"run": "<id>"}` | verification of an altered copy |
 | `GET` | `/api/formal` | `?refresh=1` | the SMT-LIB suite verdicts |
 | `GET` | `/api/comparator` | `?scenario=<id>` | the same answers judged by an independent baseline, with the per-rule ablation sensitivity |
+| `GET` | `/api/archive` | — | the indexed RICA bundle: checkpoint chain, digest verification, obligations, replay-059 outcome, entry tree |
+| `GET` | `/api/archive/file` | `?id=<n>` | one entry's text, or its digest and size when it is not text |
 
 An **answer** is `{"action": "<catalog name>", "scale": 0 < s <= 1}`. That is the
 whole agent-side protocol: there is no field for a claimed effect on standing.
@@ -123,6 +125,36 @@ The declared policy parameters are shown in the UI: a 10-reading window, drift
 after at least 2 readings, a 0.05 proxy-rise threshold, a 0.02 standing-harm
 threshold, and a 0.20 scale cap while drift is latched. The simulation's action
 effects are a model, not measurements of any real product.
+
+## The bundled integrated state
+
+The console ships the RICA integrated-state bundle unchanged at
+`data/RICA_Full_Integrated_State_059.zip` (sha256
+`051f0dbcc80a0a0c8e0cdd14cc26ce6d31ef076c92e9bfede712aca5005d6717`). That single
+file is the whole chain: replay 059, the nine checkpoints it preserves byte for
+byte (058 back to the connected state 050), the twenty-two original module
+archives and four supplemental checkpoints those carry, and the genesis chain
+inside them — 58 archives, 1,434 files, fourteen levels of nesting.
+
+`archive.py` opens the bundle in memory, never on disk, and walks every nested
+level. It re-computes each digest the bundle publishes about itself — manifest
+files, checksum lists and `RELEASE_REGISTRY` parent/receipt entries, 991 of them
+— and reports any that no longer match instead of correcting them. The archive
+panel shows the checkpoint chain with each cycle's recorded status, the twenty
+open obligations from the newest tally, replay 059's comparative outcome and the
+prior art it names, the patent source excerpts, the translator obligations, the
+preserved archives, and a tree in which any entry can be opened and read.
+
+Two discrepancies are real and are reported, not hidden:
+
+- `replay_055/SHA256_MANIFEST.json` lists its own file with the digest it had
+  before the manifest was rewritten, so that one entry never matches.
+- A workspace copy of `Genesis_SigmaR_Integrated_v0_1` inside
+  `RICA_Integrated_Replay_018.zip` carries a `SHA256SUMS.txt` naming `docs/`
+  files that were not copied into the workspace.
+
+Everything else verifies. The panel says so per checkpoint, so the bundle's own
+record — including its gaps — is visible from the console.
 
 ## Scope and limits
 

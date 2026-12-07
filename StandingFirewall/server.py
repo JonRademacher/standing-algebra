@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import comparator, engine
+from . import archive, comparator, engine
 
 STATIC = Path(__file__).resolve().parent / "static"
 CONTENT_TYPES = {
@@ -125,6 +125,15 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/comparator":
                 scenario = query.get("scenario", ["growth"])[0]
                 self._json(comparator.compare(scenario))
+            elif path == "/api/archive":
+                self._json(archive.summary())
+            elif path == "/api/archive/file":
+                try:
+                    node_id = int(query.get("id", [""])[0])
+                except ValueError:
+                    self._error(400, "id must be an integer")
+                    return
+                self._json(archive.content(node_id))
             elif path == "/api/formal":
                 refresh = query.get("refresh", ["0"])[0] in ("1", "true", "yes")
                 self._json(engine.formal_checks(refresh=refresh))
