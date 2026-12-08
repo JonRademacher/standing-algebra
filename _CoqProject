@@ -1,6 +1,5 @@
--Q coq StandingAlgebra
+-Q COQ StandingAlgebra
 
-coq/StandingAlgebraCoreCoq.v
-coq/StandingAlgebraBasicsCoq.v
-coq/StandingAlgebra_Model_Example.v
-
+COQ/StandingAlgebraCoreCoq.v
+COQ/StandingAlgebraBasicsCoq.v
+COQ/StandingAlgebra_Model_Example.v
