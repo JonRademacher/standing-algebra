@@ -12,18 +12,25 @@ shift
 case "$expected" in
   sat|unsat) ;;
   *)
-    echo "Expected result must be sat or unsat, got: $expected" >&2
+    echo "Expected result must be sat|unsat, got: $expected" >&2
     exit 2
     ;;
 esac
 
 z3_bin="${Z3_BIN:-z3}"
+tmp_input="$(mktemp --suffix=.smt2)"
 tmp_output="$(mktemp)"
-trap 'rm -f "$tmp_output"' EXIT
+trap 'rm -f "$tmp_input" "$tmp_output"' EXIT
 
 echo "Checking expected $expected: $*"
 
-if ! "$z3_bin" -T:30 "$@" >"$tmp_output" 2>&1; then
+: > "$tmp_input"
+for input in "$@"; do
+  cat "$input" >> "$tmp_input"
+  printf '\n' >> "$tmp_input"
+done
+
+if ! "$z3_bin" -T:30 "$tmp_input" >"$tmp_output" 2>&1; then
   cat "$tmp_output" >&2
   echo "Z3 exited unsuccessfully" >&2
   exit 1
