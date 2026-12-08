@@ -7,24 +7,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Verify every Coq source is in _CoqProject
         shell: bash
         run: |
           set -euo pipefail
 
-          # The repository directory is named COQ, while _CoqProject
-          # currently uses the lowercase path coq.
-          sed \
-            -e 's#^-Q coq #-Q COQ#' \
-            -e 's#^coq/#COQ/#' \
-            _CoqProject > .CoqProject.ci
+          find COQ -type f -name '*.v' -print |
+            LC_ALL=C sort > /tmp/coq-sources.txt
 
-          find COQ -type f -name '*.v' -print | LC_ALL=C sort > /tmp/coq-sources.txt
-          awk '$1 ~ /^COQ\/.*\.v$/ { print $1 }' .CoqProject.ci |
+          awk '$1 ~ /^COQ\/.*\.v$/ { print $1 }' _CoqProject |
             LC_ALL=C sort > /tmp/coq-project-sources.txt
 
           diff -u /tmp/coq-sources.txt /tmp/coq-project-sources.txt
@@ -35,9 +33,5 @@ jobs:
           coq_version: '8.19'
           script: |
             set -eu
-            mkdir -p /tmp/coqbuild
-            cp -r COQ /tmp/coqbuild/
-            cp .CoqProject.ci /tmp/coqbuild/_CoqProject
-            cd /tmp/coqbuild
             coq_makefile -f _CoqProject -o Makefile
             make -j2
