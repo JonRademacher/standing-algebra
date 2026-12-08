@@ -62,7 +62,16 @@ class BoundaryLedgerTests(unittest.TestCase):
         self.assertEqual(decision["code"], "admissible")
 
     def test_external_domain_is_supported(self):
-        self.assertEqual(analyze(self.example)["analysis"]["findings"], 1)
+        workflow = copy.deepcopy(self.example)
+        workflow["data_domains"]["external_sink"] = "external"
+        workflow["actors"][2]["writes"] = ["external_sink"]
+        report = analyze(workflow)
+        flows = [
+            finding
+            for finding in report["exposure_findings"]
+            if finding["type"] == "sensitive-to-external-path"
+        ]
+        self.assertTrue(any(finding["target_domain"] == "external_sink" for finding in flows))
 
     def test_duplicate_actor_ids_rejected(self):
         workflow = copy.deepcopy(self.example)

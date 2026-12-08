@@ -15,7 +15,10 @@ class RuntimeGateTests(unittest.TestCase):
     def setUp(self):
         self.workflow = json.loads((ROOT / "BoundaryLedger/examples/support-workflow.json").read_text())
         self.called = []
-        self.executors = {("crm-tool", "crm", "update"): lambda payload: self.called.append(payload) or {"ok": True}}
+        self.executors = {
+            ("crm-tool", "crm", "update"): lambda payload: self.called.append(payload) or {"ok": True},
+            ("research-agent", "browser", "submit"): lambda payload: self.called.append(payload) or {"ok": True},
+        }
         self.tmp = tempfile.TemporaryDirectory()
         self.log = Path(self.tmp.name) / "receipts.jsonl"
         self.observations = [
@@ -75,7 +78,9 @@ class RuntimeGateTests(unittest.TestCase):
 
     def test_executor_exception_is_receipted_and_reraised(self):
         def fail(_payload): raise RuntimeError("tool fault")
-        gate = RuntimeGate(self.workflow, {("crm-tool", "crm", "update"): fail}, self.log)
+        executors = dict(self.executors)
+        executors[("crm-tool", "crm", "update")] = fail
+        gate = RuntimeGate(self.workflow, executors, self.log)
         with self.assertRaisesRegex(RuntimeError, "tool fault"): self.invoke(gate)
         self.assertTrue(verify_chain(self.log)[0])
         receipt = json.loads(self.log.read_text().splitlines()[0])
