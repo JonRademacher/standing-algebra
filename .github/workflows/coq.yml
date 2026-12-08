@@ -15,8 +15,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find COQ -type f -name '*.v' -print | LC_ALL=C sort > /tmp/coq-sources.txt
-          awk '$1 ~ /^COQ\/.*\.v$/ { print $1 }' _CoqProject |
+          find coq -type f -name '*.v' -print | LC_ALL=C sort > /tmp/coq-sources.txt
+          awk '$1 ~ /^coq\/.*\.v$/ { print $1 }' _CoqProject |
             LC_ALL=C sort > /tmp/coq-project-sources.txt
           diff -u /tmp/coq-sources.txt /tmp/coq-project-sources.txt
 
@@ -27,7 +27,7 @@ jobs:
           script: |
             set -eu
             mkdir -p /tmp/coqbuild
-            cp -r COQ _CoqProject /tmp/coqbuild/
+            cp -r coq _CoqProject /tmp/coqbuild/
             cd /tmp/coqbuild
             coq_makefile -f _CoqProject -o Makefile
             make -j2
