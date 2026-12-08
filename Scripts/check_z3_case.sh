@@ -18,17 +18,28 @@ case "$expected" in
 esac
 
 z3_bin="${Z3_BIN:-z3}"
-tmp_input="$(mktemp --suffix=.smt2)"
+tmp_input="$(mktemp)"
 tmp_output="$(mktemp)"
 trap 'rm -f "$tmp_input" "$tmp_output"' EXIT
 
 echo "Checking expected $expected: $*"
 
-: > "$tmp_input"
+# Combine the files into one solver problem. Each source file may declare
+# its own logic and check-sat; omit those commands and add one final check.
 for input in "$@"; do
-  cat "$input" >> "$tmp_input"
+  if [[ ! -f "$input" ]]; then
+    echo "ERROR: input file not found: $input" >&2
+    exit 2
+  fi
+
+  sed -E \
+    -e '/^[[:space:]]*\(set-logic[[:space:]]+[^)]*\)[[:space:]]*(;.*)?$/d' \
+    -e '/^[[:space:]]*\(check-sat\)[[:space:]]*(;.*)?$/d' \
+    "$input" >> "$tmp_input"
   printf '\n' >> "$tmp_input"
 done
+
+printf '(check-sat)\n' >> "$tmp_input"
 
 if ! "$z3_bin" -T:30 "$tmp_input" >"$tmp_output" 2>&1; then
   cat "$tmp_output" >&2
@@ -42,16 +53,14 @@ mapfile -t statuses < <(
   grep -E '^(sat|unsat|unknown)$' "$tmp_output" || true
 )
 
-if (( ${#statuses[@]} == 0 )); then
-  echo "ERROR: Z3 produced no check-sat result" >&2
+if (( ${#statuses[@]} != 1 )); then
+  echo "ERROR: expected exactly one Z3 check-sat result; got ${#statuses[@]}" >&2
   exit 1
 fi
 
-for status in "${statuses[@]}"; do
-  if [[ "$status" != "$expected" ]]; then
-    echo "FAIL: expected only '$expected', got '$status'" >&2
-    exit 1
-  fi
-done
+if [[ "${statuses[0]}" != "$expected" ]]; then
+  echo "FAIL: expected '$expected', got '${statuses[0]}'" >&2
+  exit 1
+fi
 
-echo "PASS: observed ${#statuses[@]} result(s), all equal to $expected"
+echo "PASS: observed 1 result, equal to $expected"
