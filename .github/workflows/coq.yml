@@ -11,6 +11,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify Coq sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          find COQ -type f -name '*.v' -print |
+            LC_ALL=C sort > /tmp/coq-sources.txt
+
+          awk '$1 ~ /^COQ\/.*\.v$/ { print $1 }' _CoqProject |
+            LC_ALL=C sort > /tmp/coq-project-sources.txt
+
+          diff -u \
+            /tmp/coq-sources.txt \
+            /tmp/coq-project-sources.txt
+
+      - name: Build Coq project
+        uses: coq-community/docker-coq-action@v1
+        with:
+          coq_version: '8.19'
+          script: |
+            set -eu
+            cp -r COQ _CoqProject /tmp/coqbuild/
+            cd /tmp/coqbuild
+            coq_makefile -f _CoqProject -o Makefile
+            make -j2name: Coq CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Verify every Coq source is in _CoqProject
         shell: bash
         run: |
