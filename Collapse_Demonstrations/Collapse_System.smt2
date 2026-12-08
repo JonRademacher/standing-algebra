@@ -2,11 +2,11 @@
 
 (declare-fun autonomy (Int) Int)
 
-; Finite bound so things don’t go infinite
+; Keep the value finite and bounded.
 (assert (forall ((t Int))
   (<= (autonomy t) 100)))
 
-; Collapse definition: autonomy decreases over +2
+; Collapse definition: autonomy decreases over +2.
 (assert (exists ((t Int))
   (< (autonomy (+ t 2)) (autonomy t))))
 
