@@ -8,7 +8,7 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4.git" 
 lean_lib SigmaR_Core
 
 /--
-The Σᴿ Lean 4 development.  The library is rooted at `SigmaR/`; the module
+The Σᴿ Lean 4 development. The library is rooted at `SigmaR/`; the module
 `SigmaR.lean` does not exist, so the globs are declared explicitly and every
 submodule of the tree is built.
 -/
@@ -24,4 +24,6 @@ The collapse and Goodhart-drift demonstrations, rooted at
 lean_lib Collapse_Demonstrations where
   globs := #[.submodules `Collapse_Demonstrations]
 
-lean_lib ICG
+/-- Build every ICG source module, including modules not imported by ICG.lean. -/
+lean_lib ICG where
+  globs := #[.submodules `ICG]
