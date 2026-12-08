@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Reproducible, local-first analysis of multi-agent workflow exposures and declared standing impacts.">
+  <title>Boundary Ledger — agent workflow impact analysis</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/" aria-label="Boundary Ledger home"><span class="brand-mark">B</span> BOUNDARY LEDGER</a><span class="local-label"><i></i> local-first analysis</span></header>
+  <main>
+    <section class="hero"><p class="eyebrow">MULTI-AGENT GOVERNANCE · REPRODUCIBLE BY DESIGN</p><h1>See what a workflow<br><em>could reach.</em></h1><p class="intro">Map delegated capabilities and sensitive-data paths across agents and tools. Apply an explicit Σᴿ policy to the declared impact. Export a deterministic, reviewable report.</p></section>
+    <section class="workspace">
+      <div class="editor panel"><div class="panel-head"><div><span class="step">01</span><h2>Declare the workflow</h2></div><button id="loadExample" class="quiet">Load example</button></div><label for="workflow">Workflow JSON</label><textarea id="workflow" spellcheck="false" aria-describedby="formatHelp"></textarea><p id="formatHelp" class="hint">Your workflow stays in this process; the app makes no external API calls.</p><div class="actions"><button id="analyze" class="primary">Analyze exposure <span aria-hidden="true">→</span></button><button id="clear" class="quiet">Clear</button></div><p id="error" class="error" role="alert" hidden></p></div>
+      <div class="results panel"><div class="panel-head"><div><span class="step">02</span><h2>Evidence &amp; decision</h2></div><span id="status" class="status">Awaiting workflow</span></div><div id="empty" class="empty"><div class="orbit">↗</div><h3>No analysis yet</h3><p>Submit a workflow to compute invocation closure, identify potential exposure paths, and screen its declared effects.</p></div><div id="output" hidden></div></div>
+    </section>
+    <section class="method"><div><p class="eyebrow">TWO LENSES, DISTINCT FRAMEWORKS</p><h2>Closure meets standing.</h2></div><div class="method-grid"><article><span>ICG · STRUCTURAL</span><p>Finite directed reachability closure exposes capabilities available through invocation chains; paths and supplied evidence references are retained.</p></article><article><span>Σᴿ · POLICY</span><p>The repository’s standing policy judges declared proxy and standing effects. Inputs remain explicit; missing measurements fail closed.</p></article><article><span>BOUNDARY · AUDIT</span><p>Deterministic input and report hashes make the same declared workflow reproducible and tampering detectable—not authorship authenticated.</p></article></div></section>
+    <aside class="limit"><strong>Interpretation boundary</strong><p>Findings identify modelled possibilities, not observed execution or data leakage. The result is not a Lean proof, compliance certification, or safety guarantee. Review the assumptions and evidence before acting.</p></aside>
+    <footer><span>Boundary Ledger · experimental decision support</span><a href="https://github.com/JonRademacher/standing-algebra">Standing Algebra source</a></footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
