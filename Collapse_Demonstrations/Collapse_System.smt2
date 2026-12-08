@@ -1,12 +1,14 @@
+(set-option :produce-models true)
 (set-logic AUFLIA)
 
 (declare-fun autonomy (Int) Int)
 
-; Keep the value finite and bounded.
+; Keep autonomy within the finite range [0, 100].
 (assert (forall ((t Int))
-  (<= (autonomy t) 100)))
+  (and (<= 0 (autonomy t))
+       (<= (autonomy t) 100))))
 
-; Collapse definition: autonomy decreases over +2.
+; Collapse definition: autonomy decreases over +2 for some t.
 (assert (exists ((t Int))
   (< (autonomy (+ t 2)) (autonomy t))))
 
