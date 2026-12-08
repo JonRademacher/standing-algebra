@@ -24,4 +24,4 @@ standing-guard = "standing_guard.__main__:main"
 test = []
 
 [tool.setuptools]
-packages = ["standing_guard"]
+packages = ["standing_guard", "relational_mastery"]
