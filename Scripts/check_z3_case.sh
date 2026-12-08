@@ -35,6 +35,7 @@ for input in "$@"; do
   sed -E \
     -e '/^[[:space:]]*\(set-logic[[:space:]]+[^)]*\)[[:space:]]*(;.*)?$/d' \
     -e '/^[[:space:]]*\(check-sat\)[[:space:]]*(;.*)?$/d' \
+    -e '/^[[:space:]]*\(get-model\)[[:space:]]*(;.*)?$/d' \
     "$input" >> "$tmp_input"
   printf '\n' >> "$tmp_input"
 done
