@@ -17,134 +17,136 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y z3
 
-      # =====================================================
-      # 1. CORE (alone)
-      # =====================================================
       - name: Check Standing Algebra Full Core
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2"
 
-      # =====================================================
-      # 2. CORE + INDIVIDUAL REGIMES
-      # =====================================================
       - name: Check Core + Successor Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_SuccessorRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_SuccessorRegime.smt2"
 
       - name: Check Core + Drift Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_DriftRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_DriftRegime.smt2"
 
       - name: Check Core + Exit Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_ExitRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_ExitRegime.smt2"
 
       - name: Check Core + Remedy Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_RemedyRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_RemedyRegime.smt2"
 
       - name: Check Core + Emergency Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_EmergencyRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_EmergencyRegime.smt2"
 
       - name: Check Core + Risk Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_RiskRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_RiskRegime.smt2"
 
       - name: Check Core + Adapter Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_AdapterRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_AdapterRegime.smt2"
 
       - name: Check Core + Affordance Composition Regime
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_AffordanceCompositionRegime.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_AffordanceCompositionRegime.smt2"
 
-      # =====================================================
-      # 3. FIRST‑ORDER COMPOSITIONS
-      # =====================================================
-      - name: Check Successor ∧ Drift ∧ Bounded Remedy
+      - name: Check Successor and Drift and Bounded Remedy
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_SuccessorRegime.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_DriftRegime.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_RemedyRegime.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Successor_Drift_Bounded_Remedy.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_SuccessorRegime.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_DriftRegime.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_RemedyRegime.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Successor_Drift_Bounded_Remedy.smt2"
 
-      - name: Check Drift ∧ Bounded Remedy
+      - name: Check Drift and Bounded Remedy
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_DriftRegime.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_RemedyRegime.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Drift_Bounded_Remedy.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_DriftRegime.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_RemedyRegime.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Drift_Bounded_Remedy.smt2"
 
-      - name: Check Multi‑Agent Conflict ∧ Bounded Remedy
+      - name: Check Multi-Agent Conflict and Bounded Remedy
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
              Z3\ SMT-LIB/Regime_Extensions/*.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_MultiAgent_Conflict_Bounded_Remedy.smt2
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_MultiAgent_Conflict_Bounded_Remedy.smt2"
 
-      - name: Check Multi‑Agent Successor ∧ Drift ∧ Bounded Remedy
+      - name: Check Multi-Agent Successor, Drift, and Bounded Remedy
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
              Z3\ SMT-LIB/Regime_Extensions/*.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_MultiAgent_Successor_Drift_Bounded_Remedy.smt2
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_MultiAgent_Successor_Drift_Bounded_Remedy.smt2"
 
-      - name: Check Multi‑Agent Successor ∧ Drift ∧ Remedy Integrity
+      - name: Check Multi-Agent Successor, Drift, and Remedy Integrity
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
              Z3\ SMT-LIB/Regime_Extensions/*.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_MultiAgent_Successor_Drift_Remedy_Integrity.smt2
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_MultiAgent_Successor_Drift_Remedy_Integrity.smt2"
 
-      - name: Check Risk ∧ Emergency ∧ Remedy
+      - name: Check Risk, Emergency, and Remedy
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
              Z3\ SMT-LIB/Regime_Extensions/*.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Risk_Emergency_Remedy.smt2
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Risk_Emergency_Remedy.smt2"
 
-      - name: Check Risk‑Informed Emergency
+      - name: Check Risk-Informed Emergency
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
              Z3\ SMT-LIB/Regime_Extensions/*.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Risk_Informed_Emergency.smt2
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/StandingAlgebra_Risk_Informed_Emergency.smt2"
 
-      # =====================================================
-      # 4. SECOND‑ORDER COMPOSITIONS
-      # =====================================================
-      - name: Check Second‑Order Compositions
+      - name: Check Second-Order Compositions
         run: |
-          z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_AdapterRegime.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/StandingAlgebra_AffordanceCompositionRegime.smt2 \
-             Z3\ SMT-LIB/Regime_Extensions/Compositions/SecondOrderCompositions/*.smt2
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_AdapterRegime.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/StandingAlgebra_AffordanceCompositionRegime.smt2" \
+             "Z3 SMT-LIB/Regime_Extensions/Compositions/SecondOrderCompositions/"*.smt2
 
-      # =====================================================
-      # 5. COLLAPSE DEMONSTRATIONS
-      # =====================================================
       - name: Collapse System Alone — SAT
         run: |
-          z3 Collapse_Demonstrations/Collapse_System.smt2 | grep -q "sat"
+          z3 "Collapse_Demonstrations/Collapse_System.smt2" | grep -Fxq "sat"
 
       - name: Collapse + Standing Algebra — UNSAT
         run: |
-          ! z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-                Collapse_Demonstrations/Collapse_With_StandingAlgebra.smt2 | grep -q "unsat"
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Collapse_Demonstrations/Collapse_With_StandingAlgebra.smt2" |
+            grep -Fxq "unsat"
 
-      # =====================================================
-      # 6. GOODHART DEMONSTRATIONS
-      # =====================================================
       - name: Goodhart System Alone — SAT
         run: |
-          z3 Collapse_Demonstrations/Goodhart_Drift/Goodhart_System.smt2
+          z3 "Collapse_Demonstrations/Goodhart_Drift/Goodhart_System.smt2" |
+            grep -Fxq "sat"
 
       - name: Goodhart + Standing Algebra — UNSAT
         run: |
-          ! z3 Z3\ SMT-LIB/StandingAlgebraFullCore.smt2 \
-                Collapse_Demonstrations/Goodhart_Drift/Goodhart_With_StandingAlgebra.smt2 | grep -q "unsat"
+          z3 "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+             "Collapse_Demonstrations/Goodhart_Drift/Goodhart_With_StandingAlgebra.smt2" |
+            grep -Fxq "unsat"
+
+      - name: Validate exact Z3 outcomes
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash Scripts/check_z3_case.sh sat \
+            "Z3 SMT-LIB/StandingAlgebraFullCore.smt2"
+          bash Scripts/check_z3_case.sh sat \
+            "Collapse_Demonstrations/Collapse_System.smt2"
+          bash Scripts/check_z3_case.sh unsat \
+            "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+            "Collapse_Demonstrations/Collapse_With_StandingAlgebra.smt2"
+          bash Scripts/check_z3_case.sh sat \
+            "Collapse_Demonstrations/Goodhart_Drift/Goodhart_System.smt2"
+          bash Scripts/check_z3_case.sh unsat \
+            "Z3 SMT-LIB/StandingAlgebraFullCore.smt2" \
+            "Collapse_Demonstrations/Goodhart_Drift/Goodhart_With_StandingAlgebra.smt2"
