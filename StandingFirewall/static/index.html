@@ -20,9 +20,11 @@
     <a href="#lab">Compare</a>
     <a href="#ledger">Replay</a>
     <a href="#break">Refusals</a>
+    <a href="#arms">Second opinion</a>
     <a href="#screen">Screen</a>
     <a href="#receipts">Receipts</a>
     <a href="#formal">Formal</a>
+    <a href="#bundle">Archive</a>
   </nav>
   <div class="engine" id="engine-status" role="status" aria-live="polite">
     <span class="dot" aria-hidden="true"></span>
@@ -175,10 +177,36 @@
     </p>
   </section>
 
+  <section class="panel" id="arms">
+    <div class="panel-head">
+      <div>
+        <p class="kicker">04 · Second opinion</p>
+        <h2>The same answers, judged twice</h2>
+        <p class="sub">A second implementation of the same policy, written from the rules rather than from the gate's code, decides each answer on its own. The table shows where the two arms part company.</p>
+      </div>
+      <button class="secondary" id="arms-btn" type="button">Run comparison</button>
+    </div>
+    <div class="table-wrap">
+      <table class="formal">
+        <thead>
+          <tr><th scope="col">Answer</th><th scope="col">Gate</th><th scope="col">Independent baseline</th><th scope="col">Outcome</th></tr>
+        </thead>
+        <tbody id="arms-body">
+          <tr><td colspan="4" class="muted-cell">Run the comparison to judge every answer twice.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fineprint" id="arms-note">
+      A comparison that cannot fail proves nothing. Each rule is then ablated from the baseline one
+      at a time: a rule whose removal changes no verdict is reported as masked or unexercised rather
+      than assumed to be load-bearing.
+    </p>
+  </section>
+
   <section class="panel" id="screen">
     <div class="panel-head">
       <div>
-        <p class="kicker">04 · One answer</p>
+        <p class="kicker">05 · One answer</p>
         <h2>Submit an answer</h2>
         <p class="sub">Name an action and a scale. The gate measures it against the window you choose, refuses it if it spends standing, and replays the repair loop if you let the agent revise.</p>
       </div>
@@ -224,7 +252,7 @@
   <section class="panel" id="receipts">
     <div class="panel-head">
       <div>
-        <p class="kicker">05 · The record</p>
+        <p class="kicker">06 · The record</p>
         <h2>Tamper-evident receipts</h2>
         <p class="sub">Every attempt is appended to a JSONL chain — refused drafts and the answer that ran alike. Each entry carries the previous hash; change one byte and the verifier names the line.</p>
       </div>
@@ -250,7 +278,7 @@
   <section class="panel" id="formal">
     <div class="panel-head">
       <div>
-        <p class="kicker">06 · The formal backing</p>
+        <p class="kicker">07 · The formal backing</p>
         <h2>The hypothesis, checked</h2>
         <p class="sub">The runtime gate enforces a pattern the repository's SMT-LIB models describe. These are the repository's own files, run by <code>z3</code> in this container.</p>
       </div>
@@ -272,6 +300,107 @@
     </p>
   </section>
 
+  <section class="panel" id="bundle">
+    <div class="panel-head">
+      <div>
+        <p class="kicker">08 · The archive</p>
+        <h2>The whole bundle, read in place</h2>
+        <p class="sub">
+          The console ships the RICA integrated-state bundle unchanged: ten checkpoints, each
+          preserving the one before it, plus the original module archives and the genesis chain
+          they carry. The bundle is opened in memory, never unpacked, and every digest it
+          publishes about itself is recomputed. An entry that no longer matches is named below
+          rather than repaired.
+        </p>
+      </div>
+      <div class="button-row">
+        <span class="pill" id="bundle-pill">not indexed</span>
+        <button class="secondary" id="bundle-btn" type="button">Index the bundle</button>
+      </div>
+    </div>
+
+    <div class="bundle-stats" id="bundle-stats" hidden></div>
+
+    <h3 class="bundle-heading">The checkpoint chain</h3>
+    <div class="table-wrap">
+      <table class="formal bundle-table">
+        <thead>
+          <tr>
+            <th scope="col">Checkpoint</th>
+            <th scope="col">Cycle</th>
+            <th scope="col">Status</th>
+            <th scope="col">Files</th>
+            <th scope="col">Digests checked</th>
+          </tr>
+        </thead>
+        <tbody id="bundle-chain">
+          <tr><td colspan="5" class="muted-cell">Index the bundle to read the chain.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="bundle-discrepancies" hidden>
+      <h3 class="bundle-heading">Digests that do not match</h3>
+      <div class="table-wrap">
+        <table class="formal bundle-table">
+          <thead>
+            <tr>
+              <th scope="col">Archive</th>
+              <th scope="col">Manifest</th>
+              <th scope="col">Entry</th>
+              <th scope="col">Problem</th>
+            </tr>
+          </thead>
+          <tbody id="bundle-discrepancy-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bundle-columns">
+      <div>
+        <h3 class="bundle-heading">Open obligations <span class="bundle-count" id="obligation-count"></span></h3>
+        <div class="table-wrap bundle-scroll">
+          <table class="formal bundle-table">
+            <thead>
+              <tr><th scope="col">Obligation</th><th scope="col">Status</th><th scope="col">Closure</th></tr>
+            </thead>
+            <tbody id="bundle-obligations">
+              <tr><td colspan="3" class="muted-cell">Index the bundle to read the tally.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 class="bundle-heading">What replay 059 concluded</h3>
+        <div class="bundle-note" id="bundle-comparator">Index the bundle to read the receipt.</div>
+        <h3 class="bundle-heading">Prior art the bundle names</h3>
+        <ul class="bundle-links" id="bundle-prior-art"></ul>
+      </div>
+    </div>
+
+    <details class="prompt-box" id="bundle-extra">
+      <summary>Patent source excerpts, translator obligations and preserved archives</summary>
+      <div id="bundle-patent"></div>
+      <div id="bundle-translator"></div>
+      <div id="bundle-preserved"></div>
+    </details>
+
+    <h3 class="bundle-heading">Every entry, in place</h3>
+    <div class="bundle-browser">
+      <div class="bundle-tree-wrap">
+        <ul class="bundle-tree" id="bundle-tree"></ul>
+      </div>
+      <div class="bundle-viewer">
+        <div class="bundle-view-head" id="bundle-view-head">Choose a file to read it.</div>
+        <pre class="bundle-view" id="bundle-view"></pre>
+      </div>
+    </div>
+    <p class="fineprint">
+      Opening a nested checkpoint here reads the archived bytes; it never writes them. The bundle
+      is the record, so a digest that fails is reported, not corrected.
+    </p>
+  </section>
+
   <footer class="foot">
     <div class="foot-main">
       <p><b>What this is.</b> A working reference implementation of an admissibility gate that measures an agent's answer instead of trusting its description of one, built on the Standing Algebra repository's <code>standing_policy</code> layer. No answer that spends the protected signal is admitted, at any dose; refused answers are repaired and replayed until a non-violating one emerges. The simulation is a model: its numbers illustrate a structural difference, not a measurement of any real product.</p>
@@ -283,5 +412,6 @@
 </main>
 
 <script src="/static/app.js"></script>
+<script src="/static/bundle.js"></script>
 </body>
 </html>

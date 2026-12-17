@@ -1,5 +1,5 @@
 <!-- ===================================================================== -->
-<!-- TOP BANNER: ADDITIVE HEADER FOR sigma_r_agent_wrapper.py              -->
+<!-- TOP BANNER: ADDITIVE HEADER FOR sigma_r_agent_wrapper-v2.py           -->
 <!-- Paste this directly above your existing README.md content on `main`   -->
 <!-- ===================================================================== -->
 
@@ -11,12 +11,12 @@
 [![License: CC BY-SA 4.0](https://shields.io)](https://creativecommons.org)
 [![OpenTimestamps](https://shields.io)](#provenance--ip-protection)
 
-> **Featured Implementation:** [`sigma_r_agent_wrapper.py`](./sigma_r_agent_wrapper.py) — A zero-dependency runtime admissibility middleware (with optional Z3 SMT backend) that projects autonomous AI proposals onto formally verified legitimacy envelopes.
+> **Featured Implementation:** [`sigma_r_agent_wrapper-v2.py`](./sigma_r_agent_wrapper-v2.py) — A zero-dependency runtime admissibility middleware (with optional Z3 SMT backend) that projects autonomous AI proposals onto formally verified legitimacy envelopes.
 
 ---
 
 ### Core Mechanics & Features
-**`sigma_r_agent_wrapper.py`** applies Standing Algebra ($\Sigma^R$ v7.0) and Interoperable Constraint Geometry (ICG) to prevent cascading AI instability:
+**`sigma_r_agent_wrapper-v2.py`** applies Standing Algebra ($\Sigma^R$ v7.0) and Interoperable Constraint Geometry (ICG) to prevent cascading AI instability:
 * **Filter, Not Selector:** Projects proposals onto declared invariants without introducing internal optimization or preference ranking.
 * **Strict Adapter Discipline:** Enforces explicit context declarations, failing safely (`ADAPTER_FAIL`) on missing state dependencies.
 * **Emergency Routing & Damping:** Holds safe invariant states during constraint deadlocks and uses structural debt indexing to damp high-frequency oscillations.
@@ -30,7 +30,7 @@ Run the built-in adversarial stress test:
 
 ```bash
 pip install z3-solver  # Optional SMT backend
-python sigma_r_agent_wrapper.py
+python sigma_r_agent_wrapper-v2.py
 ```
 
 The script evaluates scenarios ranging from grounded summaries to forced contradictions, sovereign override attempts, and tone oscillations, enforcing strict closure frontiers and emergency envelopes as detailed in the full codebase.
@@ -39,7 +39,7 @@ The script evaluates scenarios ranging from grounded summaries to forced contrad
 
 ### Provenance & IP Protection
 * **Canonical Paper:** Jonathan Rademacher (2026), *Standing Algebra ($\Sigma^R$)* (v7.0), Zenodo — [`10.5281/zenodo.23016270`](https://doi.org).
-* **Cryptographic Timestamp:** Verifiable via OpenTimestamps (`sigma_r_agent_wrapper.py.ots`).
+* **Cryptographic Timestamp:** Verifiable via OpenTimestamps (`sigma_r_agent_wrapper-v2.py.ots`).
 * **Licensing:** CC-BY-SA 4.0 (Inquiries: `JonathanDRademacher@yahoo.com`).
 
 ---
@@ -121,6 +121,17 @@ It is standard library only and needs no configuration. Run
 side. As with the monitor, the guard enforces the hypothesis of
 `noGoodhartDrift_under_StandingAlgebra` empirically; it is not a proof that the
 signal it measures is the true objective.
+
+Relational Mastery
+------------------
+[`relational_mastery/`](relational_mastery/README.md) is an embeddable,
+standard-library module for learning systems that track learner-composed
+concept relationships alongside relationship-level success/failure history.
+It routes practice through unmet prerequisites, distinguishes composition,
+repair, and replay steps, and checks lesson-plan criteria across distinct
+contexts. It stores no question text or question IDs; the host supplies probes
+and their outcomes. This prototype does not generate content or establish
+educational efficacy.
 
 AI Policy Layer
 ---------------
